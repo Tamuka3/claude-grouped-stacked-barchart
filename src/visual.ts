@@ -453,8 +453,13 @@ export class Visual implements IVisual {
                 if (showGroupLabels) {
                     groupLabels.push({ pos: barPos, size: barSize, text: bar.groupLabel });
                 }
-                if (showTotals && bar.segments.length > 0) {
-                    const text = fmtLabel(bar.total);
+                const totalText = fmtLabel(bar.total);
+                // Skip totals that would collide with the neighbouring bar's total.
+                const totalFits = horizontal
+                    ? totalsFs <= groupScale.step()
+                    : measureText(totalText, totalsFs) <= groupScale.step();
+                if (showTotals && totalFits && bar.segments.length > 0) {
+                    const text = totalText;
                     const negative = bar.total < 0 && bar.positiveExtent === 0;
                     const end = negative ? bar.negativeExtent : bar.positiveExtent;
                     const v = valueScale(end);

@@ -13,13 +13,19 @@ You need the packaged file `groupedStackedBarChart….pbiviz`.
 
 **Power BI Desktop**
 1. Open your report.
-2. In the **Visualizations** pane, click **…** (Get more visuals) and choose **Import a visual from a file**.
-3. Pick the `.pbiviz` file and confirm the prompt.
-4. A new icon appears at the bottom of the Visualizations pane. Click it to add the chart to the page.
+2. Turn on developer mode: **File → Options and settings → Options → Current file → Report settings**,
+   tick **Develop a visual**, then **OK**. This lasts for the current session only, so repeat it each time
+   you import from a file.
+3. In the **Visualizations** pane, click **…** and choose **Import a visual from a file**.
+4. Select **Import** on the warning about custom visuals, then pick the `.pbiviz` file.
+5. Select **OK** when the import finishes. A new icon appears at the bottom of the Visualizations pane.
+   Click it to add the chart to the page.
+6. Optional: right-click the icon and choose **Pin to visualization pane** to keep it for future reports.
 
 **Power BI Service (browser)**
-1. Open the report in **Edit** mode.
-2. In the **Visualizations** pane, click **…**, then **Import a visual from a file**, and pick the `.pbiviz` file.
+1. Turn on developer mode once: **Settings → Developer settings → Power BI Developer mode**.
+2. Open the report in **Edit** mode.
+3. In the **Visualizations** pane, click **…**, then **Import a visual from a file**, and pick the `.pbiviz` file.
 
 The visual is saved with the report, so anyone who opens the report can see it without importing it.
 To use it in another report, import it there too, or ask your Power BI admin to add it to the

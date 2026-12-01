@@ -15,6 +15,7 @@
     },
     "files": [
         "./test/dataModel.test.ts",
-        "./test/groupStyles.test.ts"
+        "./test/groupStyles.test.ts",
+        "./test/sorting.test.ts"
     ]
 }

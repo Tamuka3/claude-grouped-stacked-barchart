@@ -74,3 +74,32 @@ test("number formatting", () => {
     assert.equal(resolveUnits("auto", 500), "none");
     assert.equal(formatNumber(2_500_000, "millions", 1), "2.5M");
 });
+
+test("sorts axis, group and stack independently", () => {
+    const i = input();
+    i.sort = {
+        axis: { mode: "nameDesc" },
+        group: { mode: "custom", custom: "Actual, Plan" },
+        stack: { mode: "totalDesc" }
+    };
+    const m = buildModel(i, "stacked");
+    assert.deepEqual(m.categories.map(c => c.label), ["2025", "2024"]);
+    assert.deepEqual(m.groups, ["Actual", "Plan"]);
+    assert.deepEqual(m.categories[0].bars.map(b => b.groupLabel), ["Actual", "Plan"]);
+    assert.deepEqual(m.categories[0].bars.map(b => b.groupIndex), [0, 1]);
+    // North totals 42, South 20: North stays first (bottom of the stack), and seriesIndex follows model.series.
+    assert.deepEqual(m.series.map(s => s.name), ["North", "South"]);
+    i.sort.stack = { mode: "totalAsc" };
+    const m2 = buildModel(i, "stacked");
+    assert.deepEqual(m2.series.map(s => s.name), ["South", "North"]);
+    const plan2024 = m2.categories[1].bars.find(b => b.groupLabel === "Plan");
+    assert.deepEqual(plan2024.segments.map(s => [s.seriesName, s.seriesIndex, s.start, s.end]),
+        [["South", 0, 0, 5], ["North", 1, 5, 15]]);
+});
+
+test("group total sort uses the measure total", () => {
+    const i = input();
+    i.sort = { group: { mode: "totalAsc" } };
+    // Plan = 10+5+20+10 = 45, Actual = 12-3+8 = 17
+    assert.deepEqual(buildModel(i, "stacked").groups, ["Actual", "Plan"]);
+});

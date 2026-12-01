@@ -92,5 +92,17 @@
     "BarSizing": "Taille des barres",
     "BarSizing_Fit": "Ajuster au visuel",
     "BarSizing_Fixed": "Taille fixe (défilement)",
-    "BarSize": "Largeur de colonne / hauteur de barre (px)"
+    "BarSize": "Largeur de colonne / hauteur de barre (px)",
+    "Card_Sort": "Tri",
+    "Sort_By": "Trier par",
+    "Sort_Group": "Groupe",
+    "Sort_Stack": "Empilement",
+    "Sort_Data": "Ordre des données",
+    "Sort_NameAsc": "Nom A→Z",
+    "Sort_NameDesc": "Nom Z→A",
+    "Sort_TotalDesc": "Total décroissant",
+    "Sort_TotalAsc": "Total croissant",
+    "Sort_CustomOption": "Personnalisé",
+    "Sort_Custom": "Ordre personnalisé",
+    "Sort_CustomHelp": "Noms séparés par des virgules. Les noms omis suivent dans l'ordre des données."
 }

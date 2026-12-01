@@ -27,6 +27,7 @@ import {
     applyShade, GroupStyle, GroupStyleMode, GroupStyleOverride, lighten, MAX_PATTERN_SIZE, MIN_PATTERN_SIZE,
     patternId, PatternType, resolveGroupStyle
 } from "./groupStyles";
+import { SortSpec, toSortMode } from "./sorting";
 import {
     buildModel, ChartModel, DisplayUnits, formatNumber, formatPercent, ModelInput,
     resolveUnits, Segment, StackMode, toLabel
@@ -309,6 +310,7 @@ export class Visual implements IVisual {
             series.push({
                 key: hasStacks ? `${index}:${name}` : column.source.queryName,
                 name,
+                rawName: hasStacks ? group.name : name,
                 color,
                 selectionId: seriesId,
                 values: column.values,
@@ -335,20 +337,34 @@ export class Visual implements IVisual {
                 : { metadata: s.key }
         }));
 
-        this.buildGroupInfos(grpCol);
+        const sort = this.formattingSettings.sort;
+        const spec = (section: typeof sort.axis): SortSpec => ({
+            mode: toSortMode(section.sortBy.value && section.sortBy.value.value),
+            custom: section.custom.value
+        });
+        // Each custom-order box only shows when its section is set to Custom; sections hide for unbound fields.
+        for (const section of [sort.axis, sort.groupField, sort.stack]) {
+            section.custom.visible = spec(section).mode === "custom";
+        }
+        sort.groupField.group.visible = !!grpCol;
+        sort.stack.group.visible = hasStacks;
 
-        return buildModel<ISelectionId>({
+        const model = buildModel<ISelectionId>({
             rowCount,
             categoryValues: catCol ? catCol.values : undefined,
             groupValues: grpCol ? grpCol.values : undefined,
             series,
             hasStacks,
-            measureName
+            measureName,
+            sort: { axis: spec(sort.axis), group: spec(sort.groupField), stack: spec(sort.stack) }
         }, mode);
+
+        this.buildGroupInfos(grpCol, model.groups);
+        return model;
     }
 
     /** Collects each scenario's selection id and saved overrides, and builds its Format-pane group. */
-    private buildGroupInfos(grpCol: DataViewCategoryColumn | undefined): void {
+    private buildGroupInfos(grpCol: DataViewCategoryColumn | undefined, displayOrder: string[]): void {
         const card = this.formattingSettings.groupStyle;
         this.groupStyleMode = card.mode.value.value as GroupStyleMode;
         this.groupInfos = new Map();
@@ -381,7 +397,8 @@ export class Visual implements IVisual {
         });
 
         const showOverrides = this.groupStyleMode !== "off";
-        this.groupInfos.forEach(info => {
+        // Format-pane sections follow the displayed (sorted) order; styles stay keyed to each scenario.
+        displayOrder.map(label => this.groupInfos.get(label)).filter(info => !!info).forEach(info => {
             const selector = info.selectionId.getSelector();
             const resolved = resolveGroupStyle(info.index, this.groupStyleMode, info.override);
             const patternValue = info.override.pattern && patternItems.some(i => i.value === info.override.pattern)
@@ -1015,7 +1032,8 @@ export class Visual implements IVisual {
         const items: { info: GroupInfo; x: number; row: number; label: string }[] = [];
         let x = padX + titleWidth;
         let row = 0;
-        this.groupInfos.forEach(info => {
+        // Legend follows the displayed (sorted) order.
+        this.model.groups.map(label => this.groupInfos.get(label)).filter(info => !!info).forEach(info => {
             const label = truncate(info.label, Math.max(40, width / 3), itemStyle);
             const w = swatch + 5 + measureText(label, itemStyle);
             if (x + w > width - padX && x > padX + titleWidth) {

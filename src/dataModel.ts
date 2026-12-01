@@ -10,6 +10,8 @@
  * We turn that into   Category -> Bar (one per group) -> Segment (one per stack series).
  */
 
+import { sortKeys, SortSpec } from "./sorting";
+
 export type StackMode = "stacked" | "percent";
 
 export interface SeriesInfo<TId> {
@@ -78,6 +80,8 @@ export interface ModelInput<TId> {
     series: {
         key: string;
         name: string;
+        /** Raw Stack value (number, Date, text) behind `name`, for natural sorting. */
+        rawName?: unknown;
         color: string;
         selectionId: TId;
         values: unknown[];
@@ -87,6 +91,8 @@ export interface ModelInput<TId> {
     }[];
     hasStacks: boolean;
     measureName: string;
+    /** Display order for axis categories, group values and stack series. Data order when omitted. */
+    sort?: { axis?: SortSpec; group?: SortSpec; stack?: SortSpec };
 }
 
 export function toLabel(value: unknown): string {
@@ -110,6 +116,26 @@ function toNumber(value: unknown): number | null {
 export function buildModel<TId>(input: ModelInput<TId>, mode: StackMode): ChartModel<TId> {
     const hasGroups = !!input.groupValues;
     const hasHighlights = input.series.some(s => !!s.highlights);
+    const sort = input.sort || {};
+
+    // Put the stack series in display order first, so seriesIndex is simply the display index.
+    const seriesTotal = new Map<string, number>();
+    for (const s of input.series) {
+        let total = 0;
+        for (let row = 0; row < input.rowCount; row++) {
+            total += toNumber(s.values[row]) || 0;
+        }
+        seriesTotal.set(s.key, total);
+    }
+    const seriesByKey = new Map(input.series.map(s => [s.key, s] as [string, typeof s]));
+    const orderedSeries = sortKeys(input.series.map(s => s.key), sort.stack, key => {
+        const s = seriesByKey.get(key);
+        return { label: s.name, raw: s.rawName !== undefined ? s.rawName : s.name, total: seriesTotal.get(key) };
+    }).map(key => seriesByKey.get(key));
+
+    // First raw value and running total per category / group, for sorting after the rows are read.
+    const catInfo = new Map<string, { raw: unknown; total: number }>();
+    const grpInfo = new Map<string, { raw: unknown; total: number }>();
 
     const categoryOrder: string[] = [];
     const categoryLabels = new Map<string, string>();
@@ -139,11 +165,20 @@ export function buildModel<TId>(input: ModelInput<TId>, mode: StackMode): ChartM
         }
         const segments = groupMap.get(grpLabel);
 
-        input.series.forEach((s, seriesIndex) => {
+        if (!catInfo.has(catKey)) {
+            catInfo.set(catKey, { raw: input.categoryValues ? input.categoryValues[row] : "", total: 0 });
+        }
+        if (!grpInfo.has(grpLabel)) {
+            grpInfo.set(grpLabel, { raw: input.groupValues ? input.groupValues[row] : "", total: 0 });
+        }
+
+        orderedSeries.forEach((s, seriesIndex) => {
             const value = toNumber(s.values[row]);
             if (value === null) {
                 return;
             }
+            catInfo.get(catKey).total += value;
+            grpInfo.get(grpLabel).total += value;
             const hl = s.highlights ? toNumber(s.highlights[row]) : null;
             segments.push({
                 seriesIndex,
@@ -159,10 +194,14 @@ export function buildModel<TId>(input: ModelInput<TId>, mode: StackMode): ChartM
         });
     }
 
+    const sortedCategories = sortKeys(categoryOrder, sort.axis, k => catInfo.get(k) || {});
+    const sortedGroups = sortKeys(groupOrder, sort.group, k => grpInfo.get(k) || {});
+    groupOrder.splice(0, groupOrder.length, ...sortedGroups);
+
     let minValue = 0;
     let maxValue = 0;
 
-    const categories: Category<TId>[] = categoryOrder.map(catKey => {
+    const categories: Category<TId>[] = sortedCategories.map(catKey => {
         const groupMap = cells.get(catKey);
         const bars: Bar<TId>[] = groupOrder
             .filter(g => groupMap.has(g))
@@ -180,7 +219,7 @@ export function buildModel<TId>(input: ModelInput<TId>, mode: StackMode): ChartM
     return {
         categories,
         groups: groupOrder,
-        series: input.series.map(s => ({ key: s.key, name: s.name, color: s.color, selectionId: s.selectionId })),
+        series: orderedSeries.map(s => ({ key: s.key, name: s.name, color: s.color, selectionId: s.selectionId })),
         hasGroups,
         hasStacks: input.hasStacks,
         hasHighlights,

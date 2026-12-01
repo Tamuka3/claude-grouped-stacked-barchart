@@ -96,6 +96,18 @@ S = {
  "BarSizing_Fit": ("Fit to visual", "Ajuster au visuel"),
  "BarSizing_Fixed": ("Fixed size (scroll)", "Taille fixe (défilement)"),
  "BarSize": ("Column width / bar height (px)", "Largeur de colonne / hauteur de barre (px)"),
+ "Card_Sort": ("Sort", "Tri"),
+ "Sort_By": ("Sort by", "Trier par"),
+ "Sort_Group": ("Group", "Groupe"),
+ "Sort_Stack": ("Stack", "Empilement"),
+ "Sort_Data": ("Data order", "Ordre des données"),
+ "Sort_NameAsc": ("Name A→Z", "Nom A→Z"),
+ "Sort_NameDesc": ("Name Z→A", "Nom Z→A"),
+ "Sort_TotalDesc": ("Total high→low", "Total décroissant"),
+ "Sort_TotalAsc": ("Total low→high", "Total croissant"),
+ "Sort_CustomOption": ("Custom", "Personnalisé"),
+ "Sort_Custom": ("Custom order", "Ordre personnalisé"),
+ "Sort_CustomHelp": ("Names separated by commas. Names you leave out follow in data order.", "Noms séparés par des virgules. Les noms omis suivent dans l'ordre des données."),
 }
 LOCALES = ["en-US", "fr-FR"]
 root = os.path.join(os.path.dirname(__file__), "..", "stringResources")

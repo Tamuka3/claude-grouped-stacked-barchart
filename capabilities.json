@@ -667,6 +667,133 @@
                     }
                 }
             }
+        },
+        "sort": {
+            "properties": {
+                "axisSort": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "data",
+                                "displayName": "Data order",
+                                "displayNameKey": "Sort_Data"
+                            },
+                            {
+                                "value": "nameAsc",
+                                "displayName": "Name A→Z",
+                                "displayNameKey": "Sort_NameAsc"
+                            },
+                            {
+                                "value": "nameDesc",
+                                "displayName": "Name Z→A",
+                                "displayNameKey": "Sort_NameDesc"
+                            },
+                            {
+                                "value": "totalDesc",
+                                "displayName": "Total high→low",
+                                "displayNameKey": "Sort_TotalDesc"
+                            },
+                            {
+                                "value": "totalAsc",
+                                "displayName": "Total low→high",
+                                "displayNameKey": "Sort_TotalAsc"
+                            },
+                            {
+                                "value": "custom",
+                                "displayName": "Custom",
+                                "displayNameKey": "Sort_CustomOption"
+                            }
+                        ]
+                    }
+                },
+                "axisCustom": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "groupSort": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "data",
+                                "displayName": "Data order",
+                                "displayNameKey": "Sort_Data"
+                            },
+                            {
+                                "value": "nameAsc",
+                                "displayName": "Name A→Z",
+                                "displayNameKey": "Sort_NameAsc"
+                            },
+                            {
+                                "value": "nameDesc",
+                                "displayName": "Name Z→A",
+                                "displayNameKey": "Sort_NameDesc"
+                            },
+                            {
+                                "value": "totalDesc",
+                                "displayName": "Total high→low",
+                                "displayNameKey": "Sort_TotalDesc"
+                            },
+                            {
+                                "value": "totalAsc",
+                                "displayName": "Total low→high",
+                                "displayNameKey": "Sort_TotalAsc"
+                            },
+                            {
+                                "value": "custom",
+                                "displayName": "Custom",
+                                "displayNameKey": "Sort_CustomOption"
+                            }
+                        ]
+                    }
+                },
+                "groupCustom": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "stackSort": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "data",
+                                "displayName": "Data order",
+                                "displayNameKey": "Sort_Data"
+                            },
+                            {
+                                "value": "nameAsc",
+                                "displayName": "Name A→Z",
+                                "displayNameKey": "Sort_NameAsc"
+                            },
+                            {
+                                "value": "nameDesc",
+                                "displayName": "Name Z→A",
+                                "displayNameKey": "Sort_NameDesc"
+                            },
+                            {
+                                "value": "totalDesc",
+                                "displayName": "Total high→low",
+                                "displayNameKey": "Sort_TotalDesc"
+                            },
+                            {
+                                "value": "totalAsc",
+                                "displayName": "Total low→high",
+                                "displayNameKey": "Sort_TotalAsc"
+                            },
+                            {
+                                "value": "custom",
+                                "displayName": "Custom",
+                                "displayNameKey": "Sort_CustomOption"
+                            }
+                        ]
+                    }
+                },
+                "stackCustom": {
+                    "type": {
+                        "text": true
+                    }
+                }
+            }
         }
     },
     "tooltips": {

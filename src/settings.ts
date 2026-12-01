@@ -114,6 +114,54 @@ const barSizingItems: powerbi.IEnumMember[] = [
     { value: "fixed", displayName: "Fixed size (scroll)" }
 ];
 
+const sortItems: powerbi.IEnumMember[] = [
+    { value: "data", displayName: "Data order" },
+    { value: "nameAsc", displayName: "Name A→Z" },
+    { value: "nameDesc", displayName: "Name Z→A" },
+    { value: "totalDesc", displayName: "Total high→low" },
+    { value: "totalAsc", displayName: "Total low→high" },
+    { value: "custom", displayName: "Custom" }
+];
+
+/** One Sort section: a "Sort by" dropdown plus a custom-order text box shown for "Custom". */
+class SortSection {
+    sortBy: formattingSettings.ItemDropdown;
+    custom: formattingSettings.TextInput;
+    group: formattingSettings.Group;
+
+    constructor(prefix: string, displayName: string, displayNameKey: string, placeholder: string) {
+        this.sortBy = new formattingSettings.ItemDropdown({
+            name: `${prefix}Sort`,
+            displayName: "Sort by", displayNameKey: "Sort_By",
+            items: sortItems,
+            value: sortItems[0]
+        });
+        this.custom = new formattingSettings.TextInput({
+            name: `${prefix}Custom`,
+            displayName: "Custom order", displayNameKey: "Sort_Custom",
+            description: "Names separated by commas. Names you leave out follow in data order.",
+            descriptionKey: "Sort_CustomHelp",
+            placeholder,
+            value: ""
+        });
+        this.group = new formattingSettings.Group({
+            name: `${prefix}SortGroup`, displayName, displayNameKey,
+            slices: [this.sortBy, this.custom]
+        });
+    }
+}
+
+export class SortCard extends formattingSettings.CompositeCard {
+    axis = new SortSection("axis", "Axis", "Role_Axis", "e.g. FY2026, FY2025, FY2024");
+    groupField = new SortSection("group", "Group", "Sort_Group", "e.g. Budget, Actual, Forecast");
+    stack = new SortSection("stack", "Stack", "Sort_Stack", "e.g. North, South, East, West");
+
+    name: string = "sort";
+    displayName: string = "Sort";
+    displayNameKey: string = "Card_Sort";
+    groups: Array<formattingSettings.Group> = [this.axis.group, this.groupField.group, this.stack.group];
+}
+
 class GeneralCard extends FormattingSettingsCard {
     orientation = new formattingSettings.ItemDropdown({
         name: "orientation",
@@ -369,6 +417,10 @@ const enumKeyMaps: [powerbi.IEnumMember[], { [value: string]: string }][] = [
         bottomLeft: "Position_BottomLeft", bottomCenter: "Position_BottomCenter", bottomRight: "Position_BottomRight"
     }],
     [barSizingItems, { fit: "BarSizing_Fit", fixed: "BarSizing_Fixed" }],
+    [sortItems, {
+        data: "Sort_Data", nameAsc: "Sort_NameAsc", nameDesc: "Sort_NameDesc",
+        totalDesc: "Sort_TotalDesc", totalAsc: "Sort_TotalAsc", custom: "Sort_CustomOption"
+    }],
     [shadeDirectionItems, { auto: "Shade_Auto", none: "Shade_None", lighter: "Shade_Lighter", darker: "Shade_Darker" }],
     [displayUnitItems, { auto: "Units_Auto", none: "Units_None", thousands: "Units_Thousands", millions: "Units_Millions", billions: "Units_Billions" }],
     [groupStyleModeItems, { both: "GroupStyle_Both", shades: "GroupStyle_Shades", patterns: "GroupStyle_Patterns", off: "GroupStyle_Off" }],
@@ -395,11 +447,12 @@ export class VisualFormattingSettingsModel extends FormattingSettingsModel {
     general = new GeneralCard();
     dataPoint = new DataPointCard();
     groupStyle = new GroupStyleCard();
+    sort = new SortCard();
     layout = new LayoutCard();
     legend = new LegendCard();
     categoryAxis = new CategoryAxisCard();
     valueAxis = new ValueAxisCard();
     dataLabels = new DataLabelsCard();
 
-    cards = [this.general, this.dataPoint, this.groupStyle, this.layout, this.legend, this.categoryAxis, this.valueAxis, this.dataLabels];
+    cards = [this.general, this.dataPoint, this.groupStyle, this.sort, this.layout, this.legend, this.categoryAxis, this.valueAxis, this.dataLabels];
 }

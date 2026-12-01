@@ -92,5 +92,17 @@
     "BarSizing": "Bar sizing",
     "BarSizing_Fit": "Fit to visual",
     "BarSizing_Fixed": "Fixed size (scroll)",
-    "BarSize": "Column width / bar height (px)"
+    "BarSize": "Column width / bar height (px)",
+    "Card_Sort": "Sort",
+    "Sort_By": "Sort by",
+    "Sort_Group": "Group",
+    "Sort_Stack": "Stack",
+    "Sort_Data": "Data order",
+    "Sort_NameAsc": "Name A→Z",
+    "Sort_NameDesc": "Name Z→A",
+    "Sort_TotalDesc": "Total high→low",
+    "Sort_TotalAsc": "Total low→high",
+    "Sort_CustomOption": "Custom",
+    "Sort_Custom": "Custom order",
+    "Sort_CustomHelp": "Names separated by commas. Names you leave out follow in data order."
 }

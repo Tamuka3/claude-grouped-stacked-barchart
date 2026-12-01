@@ -32,7 +32,7 @@ Every field is optional except **Values**. Leave *Group* empty for a plain stack
 - Scenario styles: each Group value gets its own shade (lighter or darker by a chosen percentage) and/or
   pattern (stripes, crosshatch, dots, outline, with adjustable size) on top of the series colour, set
   automatically or per scenario, with its own legend row
-- Segment data labels (shown only when they fit) and bar totals
+- Segment data labels (shown only when they fit) and bar totals, each aligned left, centre or right
 - Font, size, colour, bold, italic and underline for segment labels, bar totals, category labels,
   group labels, legend title and legend items
 - Legend at top or bottom, aligned left, centre or right, value axis display units (auto / K / M / bn) and decimals, gridlines

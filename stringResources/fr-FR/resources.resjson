@@ -104,5 +104,10 @@
     "Sort_TotalAsc": "Total croissant",
     "Sort_CustomOption": "Personnalisé",
     "Sort_Custom": "Ordre personnalisé",
-    "Sort_CustomHelp": "Noms séparés par des virgules. Les noms omis suivent dans l'ordre des données."
+    "Sort_CustomHelp": "Noms séparés par des virgules. Les noms omis suivent dans l'ordre des données.",
+    "Align": "Alignement",
+    "Align_Auto": "Auto",
+    "Align_Left": "Gauche",
+    "Align_Center": "Centre",
+    "Align_Right": "Droite"
 }

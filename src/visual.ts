@@ -601,6 +601,10 @@ export class Visual implements IVisual {
 
         let groupColWidth = 0;
         let categoryColWidth = 0;
+        /** Width set aside to the right of horizontal bars for their totals. */
+        let totalsReserve = 0;
+        const labelAlign = String((s.dataLabels.align.value && s.dataLabels.align.value.value) || "center");
+        const totalAlign = String((s.dataLabels.totalAlign.value && s.dataLabels.totalAlign.value.value) || "auto");
         if (horizontal) {
             if (showCatAxis) {
                 const maxCat = model.categories.reduce((m, c) => Math.max(m, measureText(c.label, catStyle)), 0);
@@ -616,7 +620,8 @@ export class Visual implements IVisual {
                 margin.right += maxTickWidth / 2;
             }
             if (showTotals) {
-                margin.right += probeTicks.reduce((m, t) => Math.max(m, measureText(t, totalStyle)), 0) + 6;
+                totalsReserve = probeTicks.reduce((m, t) => Math.max(m, measureText(t, totalStyle)), 0) + 6;
+                margin.right += totalsReserve;
             }
         } else {
             if (showValueAxis) {
@@ -787,16 +792,27 @@ export class Visual implements IVisual {
                     const negative = bar.total < 0 && bar.positiveExtent === 0;
                     const end = negative ? bar.negativeExtent : bar.positiveExtent;
                     const v = valueScale(end);
+                    // Negative-only bars keep the automatic placement (below the column / left of the bar).
+                    const align = negative ? "auto" : totalAlign;
                     if (horizontal) {
-                        totals.push({
-                            x: v + (negative ? -4 : 4), y: barPos + barSize / 2,
-                            text, anchor: negative ? "end" : "start", baseline: "central"
-                        });
+                        let x = v + (negative ? -4 : 4);
+                        let anchor = negative ? "end" : "start";
+                        if (align === "right" || align === "center") {
+                            const rightX = plotW + totalsReserve;
+                            if (align === "right") {
+                                x = Math.max(v + 4 + measureText(text, totalStyle), rightX);
+                                anchor = "end";
+                            } else {
+                                const half = measureText(text, totalStyle) / 2;
+                                x = Math.max(v + 4 + half, (v + 4 + rightX) / 2);
+                                anchor = "middle";
+                            }
+                        }
+                        totals.push({ x, y: barPos + barSize / 2, text, anchor, baseline: "central" });
                     } else {
-                        totals.push({
-                            x: barPos + barSize / 2, y: v + (negative ? 4 : -4),
-                            text, anchor: "middle", baseline: negative ? "hanging" : "auto"
-                        });
+                        const x = align === "left" ? barPos : align === "right" ? barPos + barSize : barPos + barSize / 2;
+                        const anchor = align === "left" ? "start" : align === "right" ? "end" : "middle";
+                        totals.push({ x, y: v + (negative ? 4 : -4), text, anchor, baseline: negative ? "hanging" : "auto" });
                     }
                 }
             }
@@ -876,9 +892,10 @@ export class Visual implements IVisual {
                     .data(segmentLabels)
                     .join("text")
                     .classed("gsb-seg-label", true)
-                    .attr("x", l => l.d.x + l.d.width / 2)
+                    .attr("x", l => labelAlign === "left" ? l.d.x + 3
+                        : labelAlign === "right" ? l.d.x + l.d.width - 3 : l.d.x + l.d.width / 2)
                     .attr("y", l => l.d.y + l.d.height / 2)
-                    .attr("text-anchor", "middle")
+                    .attr("text-anchor", labelAlign === "left" ? "start" : labelAlign === "right" ? "end" : "middle")
                     .attr("dominant-baseline", "central")
                     .text(l => l.text),
                 segStyle,

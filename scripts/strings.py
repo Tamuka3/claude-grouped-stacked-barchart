@@ -108,6 +108,11 @@ S = {
  "Sort_CustomOption": ("Custom", "Personnalisé"),
  "Sort_Custom": ("Custom order", "Ordre personnalisé"),
  "Sort_CustomHelp": ("Names separated by commas. Names you leave out follow in data order.", "Noms séparés par des virgules. Les noms omis suivent dans l'ordre des données."),
+ "Align": ("Alignment", "Alignement"),
+ "Align_Auto": ("Auto", "Auto"),
+ "Align_Left": ("Left", "Gauche"),
+ "Align_Center": ("Center", "Centre"),
+ "Align_Right": ("Right", "Droite"),
 }
 LOCALES = ["en-US", "fr-FR"]
 root = os.path.join(os.path.dirname(__file__), "..", "stringResources")

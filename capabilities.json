@@ -553,6 +553,53 @@
                     "type": {
                         "bool": true
                     }
+                },
+                "align": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "left",
+                                "displayName": "Left",
+                                "displayNameKey": "Align_Left"
+                            },
+                            {
+                                "value": "center",
+                                "displayName": "Center",
+                                "displayNameKey": "Align_Center"
+                            },
+                            {
+                                "value": "right",
+                                "displayName": "Right",
+                                "displayNameKey": "Align_Right"
+                            }
+                        ]
+                    }
+                },
+                "totalAlign": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Align_Auto"
+                            },
+                            {
+                                "value": "left",
+                                "displayName": "Left",
+                                "displayNameKey": "Align_Left"
+                            },
+                            {
+                                "value": "center",
+                                "displayName": "Center",
+                                "displayNameKey": "Align_Center"
+                            },
+                            {
+                                "value": "right",
+                                "displayName": "Right",
+                                "displayNameKey": "Align_Right"
+                            }
+                        ]
+                    }
                 }
             }
         },

@@ -109,6 +109,19 @@ export function textStyle(font: formattingSettings.FontControl, color: formattin
     };
 }
 
+const labelAlignItems: powerbi.IEnumMember[] = [
+    { value: "left", displayName: "Left" },
+    { value: "center", displayName: "Center" },
+    { value: "right", displayName: "Right" }
+];
+
+const totalAlignItems: powerbi.IEnumMember[] = [
+    { value: "auto", displayName: "Auto" },
+    { value: "left", displayName: "Left" },
+    { value: "center", displayName: "Center" },
+    { value: "right", displayName: "Right" }
+];
+
 const barSizingItems: powerbi.IEnumMember[] = [
     { value: "fit", displayName: "Fit to visual" },
     { value: "fixed", displayName: "Fixed size (scroll)" }
@@ -353,6 +366,10 @@ class DataLabelsCard extends formattingSettings.CompositeCard {
     show = new formattingSettings.ToggleSwitch({ name: "show", displayName: "Show segment labels", displayNameKey: "ShowSegmentLabels", value: false });
     font = fontControl("", 9);
     color = colorPicker("color", "#FFFFFF", "Segment label color", "SegmentLabelColor");
+    align = new formattingSettings.ItemDropdown({
+        name: "align", displayName: "Alignment", displayNameKey: "Align",
+        items: labelAlignItems, value: labelAlignItems[1]
+    });
 
     showTotals = new formattingSettings.ToggleSwitch({
         name: "showTotals",
@@ -361,16 +378,20 @@ class DataLabelsCard extends formattingSettings.CompositeCard {
     });
     totalFont = fontControl("total", 9, true);
     totalColor = colorPicker("totalColor", "#252423", "Total label color", "TotalLabelColor");
+    totalAlign = new formattingSettings.ItemDropdown({
+        name: "totalAlign", displayName: "Alignment", displayNameKey: "Align",
+        items: totalAlignItems, value: totalAlignItems[0]
+    });
 
     segments = new formattingSettings.Group({
         name: "segmentLabels", displayName: "Segment labels", displayNameKey: "Group_SegmentLabels",
         topLevelSlice: this.show,
-        slices: [this.font, this.color]
+        slices: [this.font, this.color, this.align]
     });
     totals = new formattingSettings.Group({
         name: "barTotals", displayName: "Bar totals", displayNameKey: "Group_BarTotals",
         topLevelSlice: this.showTotals,
-        slices: [this.totalFont, this.totalColor]
+        slices: [this.totalFont, this.totalColor, this.totalAlign]
     });
 
     name: string = "dataLabels";
@@ -417,6 +438,8 @@ const enumKeyMaps: [powerbi.IEnumMember[], { [value: string]: string }][] = [
         bottomLeft: "Position_BottomLeft", bottomCenter: "Position_BottomCenter", bottomRight: "Position_BottomRight"
     }],
     [barSizingItems, { fit: "BarSizing_Fit", fixed: "BarSizing_Fixed" }],
+    [labelAlignItems, { left: "Align_Left", center: "Align_Center", right: "Align_Right" }],
+    [totalAlignItems, { auto: "Align_Auto", left: "Align_Left", center: "Align_Center", right: "Align_Right" }],
     [sortItems, {
         data: "Sort_Data", nameAsc: "Sort_NameAsc", nameDesc: "Sort_NameDesc",
         totalDesc: "Sort_TotalDesc", totalAsc: "Sort_TotalAsc", custom: "Sort_CustomOption"

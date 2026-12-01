@@ -104,5 +104,10 @@
     "Sort_TotalAsc": "Total low→high",
     "Sort_CustomOption": "Custom",
     "Sort_Custom": "Custom order",
-    "Sort_CustomHelp": "Names separated by commas. Names you leave out follow in data order."
+    "Sort_CustomHelp": "Names separated by commas. Names you leave out follow in data order.",
+    "Align": "Alignment",
+    "Align_Auto": "Auto",
+    "Align_Left": "Left",
+    "Align_Center": "Center",
+    "Align_Right": "Right"
 }

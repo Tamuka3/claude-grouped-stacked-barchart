@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import * as assert from "node:assert/strict";
-import { applyShade, autoStyle, darken, lighten, patternId, resolveGroupStyle } from "../src/groupStyles";
+import { applyShade, assignSlots, autoStyle, darken, lighten, MAX_SCENARIO_SLOTS, parseSlots, patternId, resolveGroupStyle } from "../src/groupStyles";
 
 test("lighten mixes towards white", () => {
     assert.equal(lighten("#118DFF", 0), "#118DFF");
@@ -72,4 +72,21 @@ test("off ignores overrides", () => {
 test("pattern ids are id-safe and include the size", () => {
     assert.equal(patternId("#118DFF", "diagonal", 12), "gsb-p-118DFF-diagonal-12");
     assert.equal(patternId("#118DFF", "diagonal"), "gsb-p-118DFF-diagonal-8");
+});
+
+test("scenario slots: keep saved, append new, never remove, cap at the maximum", () => {
+    assert.deepEqual(assignSlots([], ["Budget", "Actual"]), { slots: ["Budget", "Actual"], changed: true });
+    assert.deepEqual(assignSlots(["Budget", "Actual"], ["Actual", "Budget"]), { slots: ["Budget", "Actual"], changed: false });
+    // Forecast is new; Budget is filtered out but keeps its slot.
+    assert.deepEqual(assignSlots(["Budget", "Actual"], ["Actual", "Forecast"]), { slots: ["Budget", "Actual", "Forecast"], changed: true });
+    assert.deepEqual(assignSlots(["a", "b"], ["c", "d"], 3), { slots: ["a", "b", "c"], changed: true });
+    assert.equal(MAX_SCENARIO_SLOTS, 12);
+});
+
+test("parseSlots tolerates empty and bad input", () => {
+    assert.deepEqual(parseSlots('["Budget","Actual"]'), ["Budget", "Actual"]);
+    assert.deepEqual(parseSlots(""), []);
+    assert.deepEqual(parseSlots("not json"), []);
+    assert.deepEqual(parseSlots('{"a":1}'), []);
+    assert.deepEqual(parseSlots(undefined), []);
 });

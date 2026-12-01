@@ -151,3 +151,40 @@ export function applyShade(hex: string, shade: number): string {
 export function patternId(color: string, type: PatternType, size: number = DEFAULT_PATTERN_SIZE): string {
     return `gsb-p-${color.replace(/[^0-9a-zA-Z]/g, "")}-${type}-${Math.round(size)}`;
 }
+
+/**
+ * Per-scenario settings are stored in numbered static "slots" (pattern1, shadeAmount1, ...) keyed by
+ * scenario name, not as data-bound formatting. Data-bound values are only returned inside the query
+ * result, which the Power BI Service drops at drilled levels; static properties always come back.
+ */
+export const MAX_SCENARIO_SLOTS = 12;
+
+/** Reads the saved slot names (a JSON array of strings). Bad or empty input gives no slots. */
+export function parseSlots(json: unknown): string[] {
+    if (typeof json !== "string" || !json.trim()) {
+        return [];
+    }
+    try {
+        const parsed = JSON.parse(json);
+        return Array.isArray(parsed) ? parsed.map(v => String(v)) : [];
+    } catch {
+        return [];
+    }
+}
+
+/**
+ * Gives every scenario a slot: saved names keep theirs, new names take the next free slot, and no name
+ * is ever removed (a filtered-out scenario keeps its settings for when it returns). Names beyond `max`
+ * get no slot and use automatic styles.
+ */
+export function assignSlots(saved: string[], scenarios: string[], max: number = MAX_SCENARIO_SLOTS): { slots: string[]; changed: boolean } {
+    const slots = saved.slice(0, max);
+    let changed = false;
+    for (const name of scenarios) {
+        if (slots.indexOf(name) < 0 && slots.length < max) {
+            slots.push(name);
+            changed = true;
+        }
+    }
+    return { slots, changed };
+}

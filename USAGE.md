@@ -112,4 +112,5 @@ The visual follows the language set in Power BI. It is available in English and 
 | Bars are too thin or labels are cut off with "…" | Set **Spacing → Bar sizing** to *Fixed size (scroll)*, make the visual larger, or turn on horizontal orientation. |
 | Data labels are missing on some segments | Labels hide when they don't fit. Make the visual larger or the text smaller. |
 | The legend is cut off with many series | The legend shows up to three rows. Move it to the bottom or make the visual wider. |
+| Per-scenario styles reset after drilling or filtering | Fixed: per-scenario pattern, size and shade settings are saved by scenario name and survive drilling, filters and slicers in Desktop and the Service. Up to 12 scenarios can have their own settings; more use the automatic styles. The first time a new scenario appears while you edit, the report may show unsaved changes. |
 | "Can't display this visual" in the Service | Your tenant may block custom visuals that aren't certified. Ask your Power BI admin. |

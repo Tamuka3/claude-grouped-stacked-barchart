@@ -24,7 +24,7 @@ import {
     VisualFormattingSettingsModel
 } from "./settings";
 import {
-    applyShade, GroupStyle, GroupStyleMode, GroupStyleOverride, lighten, MAX_PATTERN_SIZE, MIN_PATTERN_SIZE,
+    applyShade, assignSlots, GroupStyle, GroupStyleMode, GroupStyleOverride, lighten, parseSlots, MAX_PATTERN_SIZE, MIN_PATTERN_SIZE,
     patternId, PatternType, resolveGroupStyle
 } from "./groupStyles";
 import { SortSpec, toSortMode } from "./sorting";
@@ -155,6 +155,7 @@ export class Visual implements IVisual {
     private groupInfos = new Map<string, GroupInfo>();
     private groupStyleMode: GroupStyleMode = "both";
     private lastObjects: powerbi.DataViewObjects | undefined;
+    private lastPersisted = "";
     private categoryDisplayName = "Axis";
     private groupDisplayName = "Group";
     private stackDisplayName = "Stack";
@@ -389,6 +390,10 @@ export class Visual implements IVisual {
         }
         const str = (o: powerbi.DataViewObject | undefined, k: string) => o && typeof o[k] === "string" ? String(o[k]) : undefined;
         const num = (o: powerbi.DataViewObject | undefined, k: string) => o && typeof o[k] === "number" ? Number(o[k]) : undefined;
+
+        // Older reports saved per-scenario settings as data-bound formatting (on the Group value).
+        // The Service drops those at drilled levels, so they're only read here for a one-time migration.
+        const legacy = new Map<string, GroupStyleOverride>();
         grpCol.values.forEach((value, row) => {
             const label = toLabel(value);
             if (this.groupInfos.has(label)) {
@@ -396,70 +401,127 @@ export class Visual implements IVisual {
             }
             const objects = grpCol.objects && grpCol.objects[row];
             const saved = objects && objects["groupStyle"];
+            if (saved) {
+                const o: GroupStyleOverride = {
+                    pattern: str(saved, "pattern"), shadeDirection: str(saved, "shadeDirection"),
+                    shadeAmount: num(saved, "shadeAmount"), patternSize: num(saved, "patternSize"), lighten: num(saved, "lighten")
+                };
+                if (Object.keys(o).some(k => o[k as keyof GroupStyleOverride] !== undefined)) {
+                    legacy.set(label, o);
+                }
+            }
             this.groupInfos.set(label, {
                 index: this.groupInfos.size,
                 label,
                 selectionId: this.host.createSelectionIdBuilder().withCategory(grpCol, row).createSelectionId(),
-                override: {
-                    pattern: str(saved, "pattern"),
-                    shadeDirection: str(saved, "shadeDirection"),
-                    shadeAmount: num(saved, "shadeAmount"),
-                    patternSize: num(saved, "patternSize"),
-                    lighten: num(saved, "lighten")
-                }
+                override: {}
             });
         });
 
+        // Current storage: static numbered slots keyed by scenario name (see assignSlots).
+        const statics: powerbi.DataViewObject = (this.lastObjects && this.lastObjects["groupStyle"]) || {};
+        const migrated = statics["migrated"] === true;
+        const { slots, changed } = assignSlots(parseSlots(statics["slots"]), Array.from(this.groupInfos.keys()));
+        const toSave: { [name: string]: powerbi.DataViewPropertyValue } = {};
+        if (changed) {
+            toSave["slots"] = JSON.stringify(slots);
+        }
+
+        this.groupInfos.forEach(info => {
+            const n = slots.indexOf(info.label) + 1;
+            if (n === 0) {
+                return; // beyond the slot limit: automatic styles only
+            }
+            const fromSlot: GroupStyleOverride = {
+                pattern: str(statics, `pattern${n}`), shadeDirection: str(statics, `shadeDirection${n}`),
+                shadeAmount: num(statics, `shadeAmount${n}`), patternSize: num(statics, `patternSize${n}`)
+            };
+            const slotEmpty = Object.keys(fromSlot).every(k => fromSlot[k as keyof GroupStyleOverride] === undefined);
+            const old = legacy.get(info.label);
+            if (slotEmpty && old && !migrated) {
+                // Use the old setting now, and copy it into the slot so it survives drilling from here on.
+                info.override = old;
+                const direction = old.shadeDirection || (typeof old.lighten === "number" ? "lighter" : undefined);
+                const amount = old.shadeAmount !== undefined ? old.shadeAmount : old.lighten;
+                if (old.pattern) { toSave[`pattern${n}`] = old.pattern; }
+                if (old.patternSize !== undefined) { toSave[`patternSize${n}`] = old.patternSize; }
+                if (direction) { toSave[`shadeDirection${n}`] = direction; }
+                if (amount !== undefined) { toSave[`shadeAmount${n}`] = amount; }
+            } else {
+                info.override = fromSlot;
+            }
+        });
+        if (!migrated && legacy.size > 0) {
+            toSave["migrated"] = true;
+        }
+        this.persistGroupStyle(toSave);
+
         const showOverrides = this.groupStyleMode !== "off";
+        const range = (min: number, max: number): powerbi.visuals.NumUpDownFormat => ({
+            minValue: { type: powerbi.visuals.ValidatorType.Min, value: min },
+            maxValue: { type: powerbi.visuals.ValidatorType.Max, value: max }
+        });
         // Format-pane sections follow the displayed (sorted) order; styles stay keyed to each scenario.
         displayOrder.map(label => this.groupInfos.get(label)).filter(info => !!info).forEach(info => {
-            const selector = info.selectionId.getSelector();
+            const n = slots.indexOf(info.label) + 1;
+            if (n === 0) {
+                return;
+            }
             const resolved = resolveGroupStyle(info.index, this.groupStyleMode, info.override);
             const patternValue = info.override.pattern && patternItems.some(i => i.value === info.override.pattern)
                 ? info.override.pattern : "auto";
             const shadeValue = info.override.shadeDirection && shadeDirectionItems.some(i => i.value === info.override.shadeDirection)
                 ? info.override.shadeDirection : "auto";
-            const range = (min: number, max: number): powerbi.visuals.NumUpDownFormat => ({
-                minValue: { type: powerbi.visuals.ValidatorType.Min, value: min },
-                maxValue: { type: powerbi.visuals.ValidatorType.Max, value: max }
-            });
             card.groups.push(new formattingSettings.Group({
-                name: `groupStyle_${info.index}`,
+                name: `groupStyle_${n}`,
                 displayName: info.label,
                 visible: showOverrides,
                 slices: [
                     new formattingSettings.ItemDropdown({
-                        name: "pattern",
+                        name: `pattern${n}`,
                         displayName: this.t("GroupStyle_Pattern", "Pattern"),
                         items: patternItems,
-                        value: patternItems.find(i => i.value === patternValue),
-                        selector
+                        value: patternItems.find(i => i.value === patternValue)
                     }),
                     new formattingSettings.Slider({
-                        name: "patternSize",
+                        name: `patternSize${n}`,
                         displayName: this.t("GroupStyle_PatternSize", "Pattern size (px)"),
                         value: resolved.patternSize,
                         options: range(MIN_PATTERN_SIZE, MAX_PATTERN_SIZE),
-                        visible: resolved.pattern !== "solid" && resolved.pattern !== "outline",
-                        selector
+                        visible: resolved.pattern !== "solid" && resolved.pattern !== "outline"
                     }),
                     new formattingSettings.ItemDropdown({
-                        name: "shadeDirection",
+                        name: `shadeDirection${n}`,
                         displayName: this.t("GroupStyle_Shade", "Shade"),
                         items: shadeDirectionItems,
-                        value: shadeDirectionItems.find(i => i.value === shadeValue),
-                        selector
+                        value: shadeDirectionItems.find(i => i.value === shadeValue)
                     }),
                     new formattingSettings.Slider({
-                        name: "shadeAmount",
+                        name: `shadeAmount${n}`,
                         displayName: this.t("GroupStyle_ShadeAmount", "Shade amount (%)"),
                         value: Math.abs(resolved.shade),
-                        options: range(0, 90),
-                        selector
+                        options: range(0, 90)
                     })
                 ]
             }));
         });
+    }
+
+    /** Saves slot names / migrated settings once; the re-render this triggers finds nothing new to save. */
+    private persistGroupStyle(properties: { [name: string]: powerbi.DataViewPropertyValue }): void {
+        if (Object.keys(properties).length === 0) {
+            return;
+        }
+        const key = JSON.stringify(properties);
+        if (key === this.lastPersisted) {
+            return;
+        }
+        this.lastPersisted = key;
+        try {
+            this.host.persistProperties({ merge: [{ objectName: "groupStyle", selector: null, properties }] });
+        } catch {
+            // Read-only viewers can't save; the in-memory slot assignment still renders correctly.
+        }
     }
 
     /** Legend position value, falling back to the raw saved value for older "top" / "bottom" settings. */

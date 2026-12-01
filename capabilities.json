@@ -901,6 +901,940 @@
                     "type": {
                         "numeric": true
                     }
+                },
+                "pattern1": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Pattern_Auto"
+                            },
+                            {
+                                "value": "solid",
+                                "displayName": "Solid",
+                                "displayNameKey": "Pattern_Solid"
+                            },
+                            {
+                                "value": "diagonal",
+                                "displayName": "Diagonal stripes",
+                                "displayNameKey": "Pattern_Diagonal"
+                            },
+                            {
+                                "value": "crosshatch",
+                                "displayName": "Crosshatch",
+                                "displayNameKey": "Pattern_Crosshatch"
+                            },
+                            {
+                                "value": "dots",
+                                "displayName": "Dots",
+                                "displayNameKey": "Pattern_Dots"
+                            },
+                            {
+                                "value": "horizontal",
+                                "displayName": "Horizontal lines",
+                                "displayNameKey": "Pattern_Horizontal"
+                            },
+                            {
+                                "value": "outline",
+                                "displayName": "Outline",
+                                "displayNameKey": "Pattern_Outline"
+                            }
+                        ]
+                    }
+                },
+                "patternSize1": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "shadeDirection1": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Shade_Auto"
+                            },
+                            {
+                                "value": "none",
+                                "displayName": "None",
+                                "displayNameKey": "Shade_None"
+                            },
+                            {
+                                "value": "lighter",
+                                "displayName": "Lighter",
+                                "displayNameKey": "Shade_Lighter"
+                            },
+                            {
+                                "value": "darker",
+                                "displayName": "Darker",
+                                "displayNameKey": "Shade_Darker"
+                            }
+                        ]
+                    }
+                },
+                "shadeAmount1": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "pattern2": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Pattern_Auto"
+                            },
+                            {
+                                "value": "solid",
+                                "displayName": "Solid",
+                                "displayNameKey": "Pattern_Solid"
+                            },
+                            {
+                                "value": "diagonal",
+                                "displayName": "Diagonal stripes",
+                                "displayNameKey": "Pattern_Diagonal"
+                            },
+                            {
+                                "value": "crosshatch",
+                                "displayName": "Crosshatch",
+                                "displayNameKey": "Pattern_Crosshatch"
+                            },
+                            {
+                                "value": "dots",
+                                "displayName": "Dots",
+                                "displayNameKey": "Pattern_Dots"
+                            },
+                            {
+                                "value": "horizontal",
+                                "displayName": "Horizontal lines",
+                                "displayNameKey": "Pattern_Horizontal"
+                            },
+                            {
+                                "value": "outline",
+                                "displayName": "Outline",
+                                "displayNameKey": "Pattern_Outline"
+                            }
+                        ]
+                    }
+                },
+                "patternSize2": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "shadeDirection2": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Shade_Auto"
+                            },
+                            {
+                                "value": "none",
+                                "displayName": "None",
+                                "displayNameKey": "Shade_None"
+                            },
+                            {
+                                "value": "lighter",
+                                "displayName": "Lighter",
+                                "displayNameKey": "Shade_Lighter"
+                            },
+                            {
+                                "value": "darker",
+                                "displayName": "Darker",
+                                "displayNameKey": "Shade_Darker"
+                            }
+                        ]
+                    }
+                },
+                "shadeAmount2": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "pattern3": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Pattern_Auto"
+                            },
+                            {
+                                "value": "solid",
+                                "displayName": "Solid",
+                                "displayNameKey": "Pattern_Solid"
+                            },
+                            {
+                                "value": "diagonal",
+                                "displayName": "Diagonal stripes",
+                                "displayNameKey": "Pattern_Diagonal"
+                            },
+                            {
+                                "value": "crosshatch",
+                                "displayName": "Crosshatch",
+                                "displayNameKey": "Pattern_Crosshatch"
+                            },
+                            {
+                                "value": "dots",
+                                "displayName": "Dots",
+                                "displayNameKey": "Pattern_Dots"
+                            },
+                            {
+                                "value": "horizontal",
+                                "displayName": "Horizontal lines",
+                                "displayNameKey": "Pattern_Horizontal"
+                            },
+                            {
+                                "value": "outline",
+                                "displayName": "Outline",
+                                "displayNameKey": "Pattern_Outline"
+                            }
+                        ]
+                    }
+                },
+                "patternSize3": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "shadeDirection3": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Shade_Auto"
+                            },
+                            {
+                                "value": "none",
+                                "displayName": "None",
+                                "displayNameKey": "Shade_None"
+                            },
+                            {
+                                "value": "lighter",
+                                "displayName": "Lighter",
+                                "displayNameKey": "Shade_Lighter"
+                            },
+                            {
+                                "value": "darker",
+                                "displayName": "Darker",
+                                "displayNameKey": "Shade_Darker"
+                            }
+                        ]
+                    }
+                },
+                "shadeAmount3": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "pattern4": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Pattern_Auto"
+                            },
+                            {
+                                "value": "solid",
+                                "displayName": "Solid",
+                                "displayNameKey": "Pattern_Solid"
+                            },
+                            {
+                                "value": "diagonal",
+                                "displayName": "Diagonal stripes",
+                                "displayNameKey": "Pattern_Diagonal"
+                            },
+                            {
+                                "value": "crosshatch",
+                                "displayName": "Crosshatch",
+                                "displayNameKey": "Pattern_Crosshatch"
+                            },
+                            {
+                                "value": "dots",
+                                "displayName": "Dots",
+                                "displayNameKey": "Pattern_Dots"
+                            },
+                            {
+                                "value": "horizontal",
+                                "displayName": "Horizontal lines",
+                                "displayNameKey": "Pattern_Horizontal"
+                            },
+                            {
+                                "value": "outline",
+                                "displayName": "Outline",
+                                "displayNameKey": "Pattern_Outline"
+                            }
+                        ]
+                    }
+                },
+                "patternSize4": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "shadeDirection4": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Shade_Auto"
+                            },
+                            {
+                                "value": "none",
+                                "displayName": "None",
+                                "displayNameKey": "Shade_None"
+                            },
+                            {
+                                "value": "lighter",
+                                "displayName": "Lighter",
+                                "displayNameKey": "Shade_Lighter"
+                            },
+                            {
+                                "value": "darker",
+                                "displayName": "Darker",
+                                "displayNameKey": "Shade_Darker"
+                            }
+                        ]
+                    }
+                },
+                "shadeAmount4": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "pattern5": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Pattern_Auto"
+                            },
+                            {
+                                "value": "solid",
+                                "displayName": "Solid",
+                                "displayNameKey": "Pattern_Solid"
+                            },
+                            {
+                                "value": "diagonal",
+                                "displayName": "Diagonal stripes",
+                                "displayNameKey": "Pattern_Diagonal"
+                            },
+                            {
+                                "value": "crosshatch",
+                                "displayName": "Crosshatch",
+                                "displayNameKey": "Pattern_Crosshatch"
+                            },
+                            {
+                                "value": "dots",
+                                "displayName": "Dots",
+                                "displayNameKey": "Pattern_Dots"
+                            },
+                            {
+                                "value": "horizontal",
+                                "displayName": "Horizontal lines",
+                                "displayNameKey": "Pattern_Horizontal"
+                            },
+                            {
+                                "value": "outline",
+                                "displayName": "Outline",
+                                "displayNameKey": "Pattern_Outline"
+                            }
+                        ]
+                    }
+                },
+                "patternSize5": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "shadeDirection5": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Shade_Auto"
+                            },
+                            {
+                                "value": "none",
+                                "displayName": "None",
+                                "displayNameKey": "Shade_None"
+                            },
+                            {
+                                "value": "lighter",
+                                "displayName": "Lighter",
+                                "displayNameKey": "Shade_Lighter"
+                            },
+                            {
+                                "value": "darker",
+                                "displayName": "Darker",
+                                "displayNameKey": "Shade_Darker"
+                            }
+                        ]
+                    }
+                },
+                "shadeAmount5": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "pattern6": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Pattern_Auto"
+                            },
+                            {
+                                "value": "solid",
+                                "displayName": "Solid",
+                                "displayNameKey": "Pattern_Solid"
+                            },
+                            {
+                                "value": "diagonal",
+                                "displayName": "Diagonal stripes",
+                                "displayNameKey": "Pattern_Diagonal"
+                            },
+                            {
+                                "value": "crosshatch",
+                                "displayName": "Crosshatch",
+                                "displayNameKey": "Pattern_Crosshatch"
+                            },
+                            {
+                                "value": "dots",
+                                "displayName": "Dots",
+                                "displayNameKey": "Pattern_Dots"
+                            },
+                            {
+                                "value": "horizontal",
+                                "displayName": "Horizontal lines",
+                                "displayNameKey": "Pattern_Horizontal"
+                            },
+                            {
+                                "value": "outline",
+                                "displayName": "Outline",
+                                "displayNameKey": "Pattern_Outline"
+                            }
+                        ]
+                    }
+                },
+                "patternSize6": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "shadeDirection6": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Shade_Auto"
+                            },
+                            {
+                                "value": "none",
+                                "displayName": "None",
+                                "displayNameKey": "Shade_None"
+                            },
+                            {
+                                "value": "lighter",
+                                "displayName": "Lighter",
+                                "displayNameKey": "Shade_Lighter"
+                            },
+                            {
+                                "value": "darker",
+                                "displayName": "Darker",
+                                "displayNameKey": "Shade_Darker"
+                            }
+                        ]
+                    }
+                },
+                "shadeAmount6": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "pattern7": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Pattern_Auto"
+                            },
+                            {
+                                "value": "solid",
+                                "displayName": "Solid",
+                                "displayNameKey": "Pattern_Solid"
+                            },
+                            {
+                                "value": "diagonal",
+                                "displayName": "Diagonal stripes",
+                                "displayNameKey": "Pattern_Diagonal"
+                            },
+                            {
+                                "value": "crosshatch",
+                                "displayName": "Crosshatch",
+                                "displayNameKey": "Pattern_Crosshatch"
+                            },
+                            {
+                                "value": "dots",
+                                "displayName": "Dots",
+                                "displayNameKey": "Pattern_Dots"
+                            },
+                            {
+                                "value": "horizontal",
+                                "displayName": "Horizontal lines",
+                                "displayNameKey": "Pattern_Horizontal"
+                            },
+                            {
+                                "value": "outline",
+                                "displayName": "Outline",
+                                "displayNameKey": "Pattern_Outline"
+                            }
+                        ]
+                    }
+                },
+                "patternSize7": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "shadeDirection7": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Shade_Auto"
+                            },
+                            {
+                                "value": "none",
+                                "displayName": "None",
+                                "displayNameKey": "Shade_None"
+                            },
+                            {
+                                "value": "lighter",
+                                "displayName": "Lighter",
+                                "displayNameKey": "Shade_Lighter"
+                            },
+                            {
+                                "value": "darker",
+                                "displayName": "Darker",
+                                "displayNameKey": "Shade_Darker"
+                            }
+                        ]
+                    }
+                },
+                "shadeAmount7": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "pattern8": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Pattern_Auto"
+                            },
+                            {
+                                "value": "solid",
+                                "displayName": "Solid",
+                                "displayNameKey": "Pattern_Solid"
+                            },
+                            {
+                                "value": "diagonal",
+                                "displayName": "Diagonal stripes",
+                                "displayNameKey": "Pattern_Diagonal"
+                            },
+                            {
+                                "value": "crosshatch",
+                                "displayName": "Crosshatch",
+                                "displayNameKey": "Pattern_Crosshatch"
+                            },
+                            {
+                                "value": "dots",
+                                "displayName": "Dots",
+                                "displayNameKey": "Pattern_Dots"
+                            },
+                            {
+                                "value": "horizontal",
+                                "displayName": "Horizontal lines",
+                                "displayNameKey": "Pattern_Horizontal"
+                            },
+                            {
+                                "value": "outline",
+                                "displayName": "Outline",
+                                "displayNameKey": "Pattern_Outline"
+                            }
+                        ]
+                    }
+                },
+                "patternSize8": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "shadeDirection8": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Shade_Auto"
+                            },
+                            {
+                                "value": "none",
+                                "displayName": "None",
+                                "displayNameKey": "Shade_None"
+                            },
+                            {
+                                "value": "lighter",
+                                "displayName": "Lighter",
+                                "displayNameKey": "Shade_Lighter"
+                            },
+                            {
+                                "value": "darker",
+                                "displayName": "Darker",
+                                "displayNameKey": "Shade_Darker"
+                            }
+                        ]
+                    }
+                },
+                "shadeAmount8": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "pattern9": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Pattern_Auto"
+                            },
+                            {
+                                "value": "solid",
+                                "displayName": "Solid",
+                                "displayNameKey": "Pattern_Solid"
+                            },
+                            {
+                                "value": "diagonal",
+                                "displayName": "Diagonal stripes",
+                                "displayNameKey": "Pattern_Diagonal"
+                            },
+                            {
+                                "value": "crosshatch",
+                                "displayName": "Crosshatch",
+                                "displayNameKey": "Pattern_Crosshatch"
+                            },
+                            {
+                                "value": "dots",
+                                "displayName": "Dots",
+                                "displayNameKey": "Pattern_Dots"
+                            },
+                            {
+                                "value": "horizontal",
+                                "displayName": "Horizontal lines",
+                                "displayNameKey": "Pattern_Horizontal"
+                            },
+                            {
+                                "value": "outline",
+                                "displayName": "Outline",
+                                "displayNameKey": "Pattern_Outline"
+                            }
+                        ]
+                    }
+                },
+                "patternSize9": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "shadeDirection9": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Shade_Auto"
+                            },
+                            {
+                                "value": "none",
+                                "displayName": "None",
+                                "displayNameKey": "Shade_None"
+                            },
+                            {
+                                "value": "lighter",
+                                "displayName": "Lighter",
+                                "displayNameKey": "Shade_Lighter"
+                            },
+                            {
+                                "value": "darker",
+                                "displayName": "Darker",
+                                "displayNameKey": "Shade_Darker"
+                            }
+                        ]
+                    }
+                },
+                "shadeAmount9": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "pattern10": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Pattern_Auto"
+                            },
+                            {
+                                "value": "solid",
+                                "displayName": "Solid",
+                                "displayNameKey": "Pattern_Solid"
+                            },
+                            {
+                                "value": "diagonal",
+                                "displayName": "Diagonal stripes",
+                                "displayNameKey": "Pattern_Diagonal"
+                            },
+                            {
+                                "value": "crosshatch",
+                                "displayName": "Crosshatch",
+                                "displayNameKey": "Pattern_Crosshatch"
+                            },
+                            {
+                                "value": "dots",
+                                "displayName": "Dots",
+                                "displayNameKey": "Pattern_Dots"
+                            },
+                            {
+                                "value": "horizontal",
+                                "displayName": "Horizontal lines",
+                                "displayNameKey": "Pattern_Horizontal"
+                            },
+                            {
+                                "value": "outline",
+                                "displayName": "Outline",
+                                "displayNameKey": "Pattern_Outline"
+                            }
+                        ]
+                    }
+                },
+                "patternSize10": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "shadeDirection10": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Shade_Auto"
+                            },
+                            {
+                                "value": "none",
+                                "displayName": "None",
+                                "displayNameKey": "Shade_None"
+                            },
+                            {
+                                "value": "lighter",
+                                "displayName": "Lighter",
+                                "displayNameKey": "Shade_Lighter"
+                            },
+                            {
+                                "value": "darker",
+                                "displayName": "Darker",
+                                "displayNameKey": "Shade_Darker"
+                            }
+                        ]
+                    }
+                },
+                "shadeAmount10": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "pattern11": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Pattern_Auto"
+                            },
+                            {
+                                "value": "solid",
+                                "displayName": "Solid",
+                                "displayNameKey": "Pattern_Solid"
+                            },
+                            {
+                                "value": "diagonal",
+                                "displayName": "Diagonal stripes",
+                                "displayNameKey": "Pattern_Diagonal"
+                            },
+                            {
+                                "value": "crosshatch",
+                                "displayName": "Crosshatch",
+                                "displayNameKey": "Pattern_Crosshatch"
+                            },
+                            {
+                                "value": "dots",
+                                "displayName": "Dots",
+                                "displayNameKey": "Pattern_Dots"
+                            },
+                            {
+                                "value": "horizontal",
+                                "displayName": "Horizontal lines",
+                                "displayNameKey": "Pattern_Horizontal"
+                            },
+                            {
+                                "value": "outline",
+                                "displayName": "Outline",
+                                "displayNameKey": "Pattern_Outline"
+                            }
+                        ]
+                    }
+                },
+                "patternSize11": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "shadeDirection11": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Shade_Auto"
+                            },
+                            {
+                                "value": "none",
+                                "displayName": "None",
+                                "displayNameKey": "Shade_None"
+                            },
+                            {
+                                "value": "lighter",
+                                "displayName": "Lighter",
+                                "displayNameKey": "Shade_Lighter"
+                            },
+                            {
+                                "value": "darker",
+                                "displayName": "Darker",
+                                "displayNameKey": "Shade_Darker"
+                            }
+                        ]
+                    }
+                },
+                "shadeAmount11": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "pattern12": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Pattern_Auto"
+                            },
+                            {
+                                "value": "solid",
+                                "displayName": "Solid",
+                                "displayNameKey": "Pattern_Solid"
+                            },
+                            {
+                                "value": "diagonal",
+                                "displayName": "Diagonal stripes",
+                                "displayNameKey": "Pattern_Diagonal"
+                            },
+                            {
+                                "value": "crosshatch",
+                                "displayName": "Crosshatch",
+                                "displayNameKey": "Pattern_Crosshatch"
+                            },
+                            {
+                                "value": "dots",
+                                "displayName": "Dots",
+                                "displayNameKey": "Pattern_Dots"
+                            },
+                            {
+                                "value": "horizontal",
+                                "displayName": "Horizontal lines",
+                                "displayNameKey": "Pattern_Horizontal"
+                            },
+                            {
+                                "value": "outline",
+                                "displayName": "Outline",
+                                "displayNameKey": "Pattern_Outline"
+                            }
+                        ]
+                    }
+                },
+                "patternSize12": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "shadeDirection12": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Shade_Auto"
+                            },
+                            {
+                                "value": "none",
+                                "displayName": "None",
+                                "displayNameKey": "Shade_None"
+                            },
+                            {
+                                "value": "lighter",
+                                "displayName": "Lighter",
+                                "displayNameKey": "Shade_Lighter"
+                            },
+                            {
+                                "value": "darker",
+                                "displayName": "Darker",
+                                "displayNameKey": "Shade_Darker"
+                            }
+                        ]
+                    }
+                },
+                "shadeAmount12": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "slots": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "migrated": {
+                    "type": {
+                        "bool": true
+                    }
                 }
             }
         },

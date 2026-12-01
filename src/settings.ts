@@ -18,9 +18,21 @@ const stackModeItems: powerbi.IEnumMember[] = [
 ];
 
 const legendPositionItems: powerbi.IEnumMember[] = [
-    { value: "top", displayName: "Top" },
-    { value: "bottom", displayName: "Bottom" }
+    { value: "topLeft", displayName: "Top left" },
+    { value: "topCenter", displayName: "Top center" },
+    { value: "topRight", displayName: "Top right" },
+    { value: "bottomLeft", displayName: "Bottom left" },
+    { value: "bottomCenter", displayName: "Bottom center" },
+    { value: "bottomRight", displayName: "Bottom right" }
 ];
+
+/** Reports saved before the six positions existed stored "top" / "bottom"; both were left-aligned. */
+export function legendPlacement(value: unknown): { atTop: boolean; align: "left" | "center" | "right" } {
+    const v = String(value || "topLeft");
+    const atTop = v === "top" || v.indexOf("top") === 0;
+    const align = /Center$/.test(v) ? "center" : /Right$/.test(v) ? "right" : "left";
+    return { atTop, align };
+}
 
 const displayUnitItems: powerbi.IEnumMember[] = [
     { value: "auto", displayName: "Auto" },
@@ -35,6 +47,13 @@ const groupStyleModeItems: powerbi.IEnumMember[] = [
     { value: "shades", displayName: "Shades only" },
     { value: "patterns", displayName: "Patterns only" },
     { value: "off", displayName: "Off" }
+];
+
+export const shadeDirectionItems: powerbi.IEnumMember[] = [
+    { value: "auto", displayName: "Auto" },
+    { value: "none", displayName: "None" },
+    { value: "lighter", displayName: "Lighter" },
+    { value: "darker", displayName: "Darker" }
 ];
 
 export const patternItems: powerbi.IEnumMember[] = [
@@ -241,7 +260,11 @@ export class GroupStyleCard extends formattingSettings.CompositeCard {
 const enumKeyMaps: [powerbi.IEnumMember[], { [value: string]: string }][] = [
     [orientationItems, { vertical: "Orientation_Vertical", horizontal: "Orientation_Horizontal" }],
     [stackModeItems, { stacked: "StackMode_Stacked", percent: "StackMode_Percent" }],
-    [legendPositionItems, { top: "Position_Top", bottom: "Position_Bottom" }],
+    [legendPositionItems, {
+        topLeft: "Position_TopLeft", topCenter: "Position_TopCenter", topRight: "Position_TopRight",
+        bottomLeft: "Position_BottomLeft", bottomCenter: "Position_BottomCenter", bottomRight: "Position_BottomRight"
+    }],
+    [shadeDirectionItems, { auto: "Shade_Auto", none: "Shade_None", lighter: "Shade_Lighter", darker: "Shade_Darker" }],
     [displayUnitItems, { auto: "Units_Auto", none: "Units_None", thousands: "Units_Thousands", millions: "Units_Millions", billions: "Units_Billions" }],
     [groupStyleModeItems, { both: "GroupStyle_Both", shades: "GroupStyle_Shades", patterns: "GroupStyle_Patterns", off: "GroupStyle_Off" }],
     [patternItems, {

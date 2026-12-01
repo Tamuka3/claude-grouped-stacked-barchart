@@ -66,5 +66,18 @@
     "Pattern_Crosshatch": "Crosshatch",
     "Pattern_Dots": "Dots",
     "Pattern_Horizontal": "Horizontal lines",
-    "Pattern_Outline": "Outline"
+    "Pattern_Outline": "Outline",
+    "Position_TopLeft": "Top left",
+    "Position_TopCenter": "Top center",
+    "Position_TopRight": "Top right",
+    "Position_BottomLeft": "Bottom left",
+    "Position_BottomCenter": "Bottom center",
+    "Position_BottomRight": "Bottom right",
+    "GroupStyle_PatternSize": "Pattern size (px)",
+    "GroupStyle_Shade": "Shade",
+    "GroupStyle_ShadeAmount": "Shade amount (%)",
+    "Shade_Auto": "Auto",
+    "Shade_None": "None",
+    "Shade_Lighter": "Lighter",
+    "Shade_Darker": "Darker"
 }

@@ -66,5 +66,18 @@
     "Pattern_Crosshatch": "Hachures croisées",
     "Pattern_Dots": "Points",
     "Pattern_Horizontal": "Lignes horizontales",
-    "Pattern_Outline": "Contour"
+    "Pattern_Outline": "Contour",
+    "Position_TopLeft": "En haut à gauche",
+    "Position_TopCenter": "En haut au centre",
+    "Position_TopRight": "En haut à droite",
+    "Position_BottomLeft": "En bas à gauche",
+    "Position_BottomCenter": "En bas au centre",
+    "Position_BottomRight": "En bas à droite",
+    "GroupStyle_PatternSize": "Taille du motif (px)",
+    "GroupStyle_Shade": "Nuance",
+    "GroupStyle_ShadeAmount": "Intensité de la nuance (%)",
+    "Shade_Auto": "Auto",
+    "Shade_None": "Aucune",
+    "Shade_Lighter": "Plus clair",
+    "Shade_Darker": "Plus foncé"
 }

@@ -19,9 +19,12 @@ import DataView = powerbi.DataView;
 import DataViewCategoryColumn = powerbi.DataViewCategoryColumn;
 import DataViewValueColumnGroup = powerbi.DataViewValueColumnGroup;
 
-import { localizeEnumItems, patternItems, VisualFormattingSettingsModel } from "./settings";
 import {
-    GroupStyle, GroupStyleMode, GroupStyleOverride, lighten, patternId, PatternType, resolveGroupStyle
+    legendPlacement, localizeEnumItems, patternItems, shadeDirectionItems, VisualFormattingSettingsModel
+} from "./settings";
+import {
+    applyShade, GroupStyle, GroupStyleMode, GroupStyleOverride, lighten, MAX_PATTERN_SIZE, MIN_PATTERN_SIZE,
+    patternId, PatternType, resolveGroupStyle
 } from "./groupStyles";
 import {
     buildModel, ChartModel, DisplayUnits, formatNumber, formatPercent, ModelInput,
@@ -50,7 +53,7 @@ interface GroupInfo {
     override: GroupStyleOverride;
 }
 
-interface PatternDef { id: string; type: PatternType; background: string; ink: string; }
+interface PatternDef { id: string; type: PatternType; background: string; ink: string; size: number; }
 
 /** Neutral swatch colour used to show scenario styles in the legend. */
 const SCENARIO_SWATCH = "#8A8886";
@@ -118,6 +121,7 @@ export class Visual implements IVisual {
     /** Group (scenario) label -> selection id, position and Format-pane overrides. */
     private groupInfos = new Map<string, GroupInfo>();
     private groupStyleMode: GroupStyleMode = "both";
+    private lastObjects: powerbi.DataViewObjects | undefined;
     private categoryDisplayName = "Axis";
     private groupDisplayName = "Group";
     private stackDisplayName = "Stack";
@@ -185,6 +189,13 @@ export class Visual implements IVisual {
             this.formattingSettings = this.formattingSettingsService
                 .populateFormattingSettingsModel(VisualFormattingSettingsModel, dataView);
 
+            this.lastObjects = dataView && dataView.metadata ? dataView.metadata.objects : undefined;
+            // Map older "top" / "bottom" legend positions onto the new six-way setting.
+            const legend = this.formattingSettings.legend.position;
+            if (!legend.value) {
+                const legacy = legendPlacement(this.legendPositionValue());
+                legend.value = legend.items.find(i => i.value === (legacy.atTop ? "topLeft" : "bottomLeft"));
+            }
             const mode = this.formattingSettings.general.stackMode.value.value as StackMode;
             this.model = dataView ? this.buildModelFromDataView(dataView, mode) : null;
 
@@ -302,6 +313,8 @@ export class Visual implements IVisual {
         if (!grpCol) {
             return;
         }
+        const str = (o: powerbi.DataViewObject | undefined, k: string) => o && typeof o[k] === "string" ? String(o[k]) : undefined;
+        const num = (o: powerbi.DataViewObject | undefined, k: string) => o && typeof o[k] === "number" ? Number(o[k]) : undefined;
         grpCol.values.forEach((value, row) => {
             const label = toLabel(value);
             if (this.groupInfos.has(label)) {
@@ -314,8 +327,11 @@ export class Visual implements IVisual {
                 label,
                 selectionId: this.host.createSelectionIdBuilder().withCategory(grpCol, row).createSelectionId(),
                 override: {
-                    pattern: saved && typeof saved["pattern"] === "string" ? String(saved["pattern"]) : undefined,
-                    lighten: saved && typeof saved["lighten"] === "number" ? Number(saved["lighten"]) : undefined
+                    pattern: str(saved, "pattern"),
+                    shadeDirection: str(saved, "shadeDirection"),
+                    shadeAmount: num(saved, "shadeAmount"),
+                    patternSize: num(saved, "patternSize"),
+                    lighten: num(saved, "lighten")
                 }
             });
         });
@@ -326,6 +342,12 @@ export class Visual implements IVisual {
             const resolved = resolveGroupStyle(info.index, this.groupStyleMode, info.override);
             const patternValue = info.override.pattern && patternItems.some(i => i.value === info.override.pattern)
                 ? info.override.pattern : "auto";
+            const shadeValue = info.override.shadeDirection && shadeDirectionItems.some(i => i.value === info.override.shadeDirection)
+                ? info.override.shadeDirection : "auto";
+            const range = (min: number, max: number): powerbi.visuals.NumUpDownFormat => ({
+                minValue: { type: powerbi.visuals.ValidatorType.Min, value: min },
+                maxValue: { type: powerbi.visuals.ValidatorType.Max, value: max }
+            });
             card.groups.push(new formattingSettings.Group({
                 name: `groupStyle_${info.index}`,
                 displayName: info.label,
@@ -339,18 +361,40 @@ export class Visual implements IVisual {
                         selector
                     }),
                     new formattingSettings.Slider({
-                        name: "lighten",
-                        displayName: this.t("GroupStyle_Lighten", "Lighten (%)"),
-                        value: resolved.lighten,
-                        options: {
-                            minValue: { type: powerbi.visuals.ValidatorType.Min, value: 0 },
-                            maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 80 }
-                        },
+                        name: "patternSize",
+                        displayName: this.t("GroupStyle_PatternSize", "Pattern size (px)"),
+                        value: resolved.patternSize,
+                        options: range(MIN_PATTERN_SIZE, MAX_PATTERN_SIZE),
+                        visible: resolved.pattern !== "solid" && resolved.pattern !== "outline",
+                        selector
+                    }),
+                    new formattingSettings.ItemDropdown({
+                        name: "shadeDirection",
+                        displayName: this.t("GroupStyle_Shade", "Shade"),
+                        items: shadeDirectionItems,
+                        value: shadeDirectionItems.find(i => i.value === shadeValue),
+                        selector
+                    }),
+                    new formattingSettings.Slider({
+                        name: "shadeAmount",
+                        displayName: this.t("GroupStyle_ShadeAmount", "Shade amount (%)"),
+                        value: Math.abs(resolved.shade),
+                        options: range(0, 90),
                         selector
                     })
                 ]
             }));
         });
+    }
+
+    /** Legend position value, falling back to the raw saved value for older "top" / "bottom" settings. */
+    private legendPositionValue(): string {
+        const item = this.formattingSettings.legend.position.value;
+        if (item && item.value) {
+            return String(item.value);
+        }
+        const raw = this.lastObjects && this.lastObjects["legend"] && this.lastObjects["legend"]["position"];
+        return typeof raw === "string" ? raw : "topLeft";
     }
 
     private groupStyleFor(groupLabel: string): GroupStyle {
@@ -368,38 +412,43 @@ export class Visual implements IVisual {
             if (style.pattern === "solid" || style.pattern === "outline") {
                 return palette.background.value;
             }
-            const id = patternId("hc", style.pattern);
-            needed.set(id, { id, type: style.pattern, background: palette.background.value, ink: palette.foreground.value });
+            const id = patternId("hc", style.pattern, style.patternSize);
+            needed.set(id, {
+                id, type: style.pattern, background: palette.background.value, ink: palette.foreground.value, size: style.patternSize
+            });
             return `url(#${id})`;
         }
         if (style.pattern === "outline") {
-            return lighten(color, Math.max(80, style.lighten));
+            // Outline: a pale tint inside, with the (shaded) series colour as the border.
+            return lighten(applyShade(color, Math.min(0, style.shade)), 80);
         }
-        const base = lighten(color, style.lighten);
+        const base = applyShade(color, style.shade);
         if (style.pattern === "solid") {
             return base;
         }
-        const id = patternId(base, style.pattern);
-        needed.set(id, { id, type: style.pattern, background: base, ink: "rgba(255,255,255,0.6)" });
+        const id = patternId(base, style.pattern, style.patternSize);
+        needed.set(id, { id, type: style.pattern, background: base, ink: "rgba(255,255,255,0.6)", size: style.patternSize });
         return `url(#${id})`;
     }
 
     private renderPatternDefs(needed: Map<string, PatternDef>): void {
-        const size = 8;
         const patterns = this.defs.selectAll<SVGPatternElement, PatternDef>("pattern")
             .data(Array.from(needed.values()), d => d.id);
         patterns.exit().remove();
         const entered = patterns.enter().append("pattern")
             .attr("id", d => d.id)
             .attr("patternUnits", "userSpaceOnUse")
-            .attr("width", size)
-            .attr("height", size);
+            .attr("width", d => d.size)
+            .attr("height", d => d.size);
         entered.each(function (d) {
             const p = select(this);
+            const size = d.size;
+            // Line weight and dot size grow gently with the tile so large patterns stay balanced.
+            const weight = Math.max(1, Math.min(3, size / 5));
             p.append("rect").attr("width", size).attr("height", size).attr("fill", d.background);
             const line = (x1: number, y1: number, x2: number, y2: number) => p.append("line")
                 .attr("x1", x1).attr("y1", y1).attr("x2", x2).attr("y2", y2)
-                .attr("stroke", d.ink).attr("stroke-width", 1.5).attr("stroke-linecap", "square");
+                .attr("stroke", d.ink).attr("stroke-width", weight).attr("stroke-linecap", "square");
             switch (d.type) {
                 case "diagonal":
                     line(0, size, size, 0); line(-2, 2, 2, -2); line(size - 2, size + 2, size + 2, size - 2);
@@ -411,7 +460,7 @@ export class Visual implements IVisual {
                     line(0, size / 2, size, size / 2);
                     break;
                 case "dots":
-                    p.append("circle").attr("cx", size / 2).attr("cy", size / 2).attr("r", 1.6).attr("fill", d.ink);
+                    p.append("circle").attr("cx", size / 2).attr("cy", size / 2).attr("r", Math.max(1.2, size / 5)).attr("fill", d.ink);
                     break;
             }
         });
@@ -435,10 +484,11 @@ export class Visual implements IVisual {
         const showGroupLegend = model.hasGroups && this.groupStyleMode !== "off" && s.groupStyle.showLegend.value;
         const legendShow = s.legend.show.value && (showSeriesLegend || showGroupLegend);
         const legendFs = s.legend.fontSize.value;
+        const placement = legendPlacement(this.legendPositionValue());
         const legendHeight = legendShow
-            ? this.renderLegend(width, legendFs, fg || s.legend.color.value.value, showSeriesLegend, showGroupLegend, needed)
+            ? this.renderLegend(width, legendFs, fg || s.legend.color.value.value, showSeriesLegend, showGroupLegend, needed, placement.align)
             : 0;
-        const legendAtTop = s.legend.position.value.value !== "bottom";
+        const legendAtTop = placement.atTop;
         this.legendG.attr("transform", `translate(0, ${legendAtTop ? 0 : height - legendHeight})`);
         this.legendG.style("display", legendShow ? null : "none");
         if (!legendShow) {
@@ -647,7 +697,8 @@ export class Visual implements IVisual {
             .attr("fill", d => this.styledFill(d.segment.color, this.groupStyleFor(d.groupLabel), needed))
             .attr("stroke", d => {
                 if (hc) { return fg; }
-                if (this.groupStyleFor(d.groupLabel).pattern === "outline") { return d.segment.color; }
+                const style = this.groupStyleFor(d.groupLabel);
+                if (style.pattern === "outline") { return applyShade(d.segment.color, style.shade); }
                 return d.width > 3 && d.height > 3 ? "rgba(255,255,255,0.6)" : null;
             })
             .attr("stroke-width", d => hc ? 2 : (this.groupStyleFor(d.groupLabel).pattern === "outline" ? 1.5 : 0.5))
@@ -714,7 +765,7 @@ export class Visual implements IVisual {
                     const labelColor = fg || s.dataLabels.color.value.value;
                     // White labels disappear on light or outlined scenario fills, so darken them there.
                     const style = this.groupStyleFor(l.d.groupLabel);
-                    const light = style.pattern === "outline" || style.lighten >= 45;
+                    const light = style.pattern === "outline" || style.shade >= 45;
                     return !fg && light && /^#?f{3}(f{3})?$/i.test(labelColor) ? "#252423" : labelColor;
                 })
                 .style("font-size", `${dlFs}px`)
@@ -827,21 +878,39 @@ export class Visual implements IVisual {
 
     private renderLegend(
         width: number, fontSize: number, color: string,
-        showSeries: boolean, showGroups: boolean, needed: Map<string, PatternDef>
+        showSeries: boolean, showGroups: boolean, needed: Map<string, PatternDef>,
+        align: "left" | "center" | "right"
     ): number {
         this.legendG.selectAll("*").remove();
         let height = 0;
+        const parts: SvgSel[] = [];
         if (showSeries) {
-            height = this.renderSeriesLegend(width, fontSize, color);
+            const part = this.legendG.append("g");
+            height = this.renderSeriesLegend(part, width, fontSize, color);
+            parts.push(part);
         }
         if (showGroups) {
-            height += this.renderGroupLegend(width, fontSize, color, height, needed);
+            const part = this.legendG.append("g");
+            height += this.renderGroupLegend(part, width, fontSize, color, height, needed);
+            parts.push(part);
+        }
+        // Items are laid out from the left; shift each legend block for centre / right placement.
+        if (align !== "left") {
+            for (const part of parts) {
+                const box = part.node().getBBox();
+                const dx = align === "center"
+                    ? (width - box.width) / 2 - box.x
+                    : width - 8 - (box.x + box.width);
+                part.attr("transform", `translate(${Math.max(0, dx)}, 0)`);
+            }
         }
         return height;
     }
 
     /** Second legend row: one neutral swatch per scenario, drawn in that scenario's style. */
-    private renderGroupLegend(width: number, fontSize: number, color: string, top: number, needed: Map<string, PatternDef>): number {
+    private renderGroupLegend(
+        container: SvgSel, width: number, fontSize: number, color: string, top: number, needed: Map<string, PatternDef>
+    ): number {
         const rowHeight = Math.max(LEGEND_SWATCH, fontSize) + 8;
         const padX = 8;
         const gap = 16;
@@ -865,7 +934,7 @@ export class Visual implements IVisual {
         const rows = visible.length ? visible[visible.length - 1].row + 1 : 0;
         const y0 = top + 4;
 
-        this.legendG.append("text")
+        container.append("text")
             .attr("x", padX)
             .attr("y", y0 + rowHeight / 2)
             .attr("dominant-baseline", "central")
@@ -875,7 +944,7 @@ export class Visual implements IVisual {
             .text(titleText);
 
         const palette = this.host.colorPalette;
-        const g = this.legendG.selectAll<SVGGElement, typeof visible[number]>("g.gsb-legend-group")
+        const g = container.selectAll<SVGGElement, typeof visible[number]>("g.gsb-legend-group")
             .data(visible)
             .join("g")
             .classed("gsb-legend-group", true)
@@ -916,7 +985,7 @@ export class Visual implements IVisual {
         return rows * rowHeight + 6;
     }
 
-    private renderSeriesLegend(width: number, fontSize: number, color: string): number {
+    private renderSeriesLegend(container: SvgSel, width: number, fontSize: number, color: string): number {
         const model = this.model;
         const rowHeight = Math.max(LEGEND_SWATCH, fontSize) + 8;
         const padX = 8;
@@ -943,7 +1012,7 @@ export class Visual implements IVisual {
         const rows = visible.length ? visible[visible.length - 1].row + 1 : 0;
 
         if (titleText) {
-            this.legendG.append("text")
+            container.append("text")
                 .attr("x", padX)
                 .attr("y", 4 + rowHeight / 2)
                 .attr("dominant-baseline", "central")
@@ -953,7 +1022,7 @@ export class Visual implements IVisual {
                 .text(titleText);
         }
         const hc = this.host.colorPalette.isHighContrast;
-        const g = this.legendG.selectAll<SVGGElement, typeof visible[number]>("g.gsb-legend-item")
+        const g = container.selectAll<SVGGElement, typeof visible[number]>("g.gsb-legend-item")
             .data(visible)
             .join("g")
             .classed("gsb-legend-item", true)

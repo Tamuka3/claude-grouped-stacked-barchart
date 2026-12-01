@@ -29,10 +29,11 @@ Every field is optional except **Values**. Leave *Group* empty for a plain stack
 - Stacked or 100% stacked mode; negative values stack below zero
 - Two-level category axis (group labels under each bar, category labels beneath) with separators
 - Per-series colors in the format pane (defaults follow the report theme)
-- Scenario styles: each Group value gets its own shade and/or pattern (stripes, crosshatch, dots, outline)
-  on top of the series colour, set automatically or per scenario, with its own legend row
+- Scenario styles: each Group value gets its own shade (lighter or darker by a chosen percentage) and/or
+  pattern (stripes, crosshatch, dots, outline, with adjustable size) on top of the series colour, set
+  automatically or per scenario, with its own legend row
 - Segment data labels (shown only when they fit) and bar totals
-- Legend at top or bottom, value axis display units (auto / K / M / bn) and decimals, gridlines
+- Legend at top or bottom, aligned left, centre or right, value axis display units (auto / K / M / bn) and decimals, gridlines
 - Spacing controls for categories and bars, bar corner radius
 - Click / Ctrl+click selection on segments and legend, cross-filtering and cross-highlighting,
   right-click context menu, Power BI tooltips

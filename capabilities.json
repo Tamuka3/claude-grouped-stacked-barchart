@@ -169,14 +169,34 @@
                     "type": {
                         "enumeration": [
                             {
-                                "value": "top",
-                                "displayName": "Top",
-                                "displayNameKey": "Position_Top"
+                                "value": "topLeft",
+                                "displayName": "Top left",
+                                "displayNameKey": "Position_TopLeft"
                             },
                             {
-                                "value": "bottom",
-                                "displayName": "Bottom",
-                                "displayNameKey": "Position_Bottom"
+                                "value": "topCenter",
+                                "displayName": "Top center",
+                                "displayNameKey": "Position_TopCenter"
+                            },
+                            {
+                                "value": "topRight",
+                                "displayName": "Top right",
+                                "displayNameKey": "Position_TopRight"
+                            },
+                            {
+                                "value": "bottomLeft",
+                                "displayName": "Bottom left",
+                                "displayNameKey": "Position_BottomLeft"
+                            },
+                            {
+                                "value": "bottomCenter",
+                                "displayName": "Bottom center",
+                                "displayNameKey": "Position_BottomCenter"
+                            },
+                            {
+                                "value": "bottomRight",
+                                "displayName": "Bottom right",
+                                "displayNameKey": "Position_BottomRight"
                             }
                         ]
                     }
@@ -411,6 +431,42 @@
                 "showLegend": {
                     "type": {
                         "bool": true
+                    }
+                },
+                "shadeDirection": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Shade_Auto"
+                            },
+                            {
+                                "value": "none",
+                                "displayName": "None",
+                                "displayNameKey": "Shade_None"
+                            },
+                            {
+                                "value": "lighter",
+                                "displayName": "Lighter",
+                                "displayNameKey": "Shade_Lighter"
+                            },
+                            {
+                                "value": "darker",
+                                "displayName": "Darker",
+                                "displayNameKey": "Shade_Darker"
+                            }
+                        ]
+                    }
+                },
+                "shadeAmount": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "patternSize": {
+                    "type": {
+                        "numeric": true
                     }
                 }
             }

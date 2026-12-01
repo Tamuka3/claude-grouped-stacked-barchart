@@ -70,6 +70,19 @@ S = {
  "Pattern_Dots": ("Dots", "Points"),
  "Pattern_Horizontal": ("Horizontal lines", "Lignes horizontales"),
  "Pattern_Outline": ("Outline", "Contour"),
+ "Position_TopLeft": ("Top left", "En haut à gauche"),
+ "Position_TopCenter": ("Top center", "En haut au centre"),
+ "Position_TopRight": ("Top right", "En haut à droite"),
+ "Position_BottomLeft": ("Bottom left", "En bas à gauche"),
+ "Position_BottomCenter": ("Bottom center", "En bas au centre"),
+ "Position_BottomRight": ("Bottom right", "En bas à droite"),
+ "GroupStyle_PatternSize": ("Pattern size (px)", "Taille du motif (px)"),
+ "GroupStyle_Shade": ("Shade", "Nuance"),
+ "GroupStyle_ShadeAmount": ("Shade amount (%)", "Intensité de la nuance (%)"),
+ "Shade_Auto": ("Auto", "Auto"),
+ "Shade_None": ("None", "Aucune"),
+ "Shade_Lighter": ("Lighter", "Plus clair"),
+ "Shade_Darker": ("Darker", "Plus foncé"),
 }
 LOCALES = ["en-US", "fr-FR"]
 root = os.path.join(os.path.dirname(__file__), "..", "stringResources")

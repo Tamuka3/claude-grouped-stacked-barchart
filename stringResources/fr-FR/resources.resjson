@@ -109,5 +109,18 @@
     "Align_Auto": "Auto",
     "Align_Left": "Gauche",
     "Align_Center": "Centre",
-    "Align_Right": "Droite"
+    "Align_Right": "Droite",
+    "Group_SegmentFormat": "Format des étiquettes de segment",
+    "Group_TotalFormat": "Format des totaux",
+    "LabelFormat_Format": "Format",
+    "LabelFormat_Custom": "Format personnalisé",
+    "LabelFormat_CustomHelp": "Une chaîne de format Power BI, p. ex. $#,0.0 ou 0.0%",
+    "LabelFormat_Percent": "Format pourcentage",
+    "LabelFormat_Thousands": "Séparateur de milliers",
+    "LabelFormat_General": "Général",
+    "LabelFormat_Whole": "Nombre entier",
+    "LabelFormat_Decimal": "Nombre décimal",
+    "LabelFormat_Currency": "Devise",
+    "LabelFormat_Percentage": "Pourcentage",
+    "LabelFormat_Scientific": "Scientifique"
 }

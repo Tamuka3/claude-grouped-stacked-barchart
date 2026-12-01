@@ -11,11 +11,13 @@
         "lib": [
             "es2022",
             "dom"
-        ]
+        ],
+        "esModuleInterop": true
     },
     "files": [
         "./test/dataModel.test.ts",
         "./test/groupStyles.test.ts",
-        "./test/sorting.test.ts"
+        "./test/sorting.test.ts",
+        "./test/labelFormat.test.ts"
     ]
 }

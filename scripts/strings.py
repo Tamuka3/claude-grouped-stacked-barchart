@@ -113,6 +113,19 @@ S = {
  "Align_Left": ("Left", "Gauche"),
  "Align_Center": ("Center", "Centre"),
  "Align_Right": ("Right", "Droite"),
+ "Group_SegmentFormat": ("Segment label format", "Format des étiquettes de segment"),
+ "Group_TotalFormat": ("Bar total format", "Format des totaux"),
+ "LabelFormat_Format": ("Format", "Format"),
+ "LabelFormat_Custom": ("Custom format", "Format personnalisé"),
+ "LabelFormat_CustomHelp": ("A Power BI format string, e.g. $#,0.0 or 0.0%", "Une chaîne de format Power BI, p. ex. $#,0.0 ou 0.0%"),
+ "LabelFormat_Percent": ("Percentage format", "Format pourcentage"),
+ "LabelFormat_Thousands": ("Thousands separator", "Séparateur de milliers"),
+ "LabelFormat_General": ("General", "Général"),
+ "LabelFormat_Whole": ("Whole number", "Nombre entier"),
+ "LabelFormat_Decimal": ("Decimal number", "Nombre décimal"),
+ "LabelFormat_Currency": ("Currency", "Devise"),
+ "LabelFormat_Percentage": ("Percentage", "Pourcentage"),
+ "LabelFormat_Scientific": ("Scientific", "Scientifique"),
 }
 LOCALES = ["en-US", "fr-FR"]
 root = os.path.join(os.path.dirname(__file__), "..", "stringResources")

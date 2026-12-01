@@ -12,17 +12,19 @@
     "start": "pbiviz start",
     "package": "pbiviz package",
     "lint": "npx eslint .",
-    "test": "tsc -p tsconfig.test.json && node --test .tmp/test/test/dataModel.test.js .tmp/test/test/groupStyles.test.js .tmp/test/test/sorting.test.js"
+    "test": "tsc -p tsconfig.test.json && esbuild test/labelFormat.test.ts --bundle --platform=node --log-level=warning --outfile=.tmp/test/labelFormat.bundle.js && node --test .tmp/test/test/dataModel.test.js .tmp/test/test/groupStyles.test.js .tmp/test/test/sorting.test.js .tmp/test/labelFormat.bundle.js"
   },
   "dependencies": {
     "@types/d3": "7.4.3",
     "d3": "7.9.0",
     "powerbi-visuals-api": "5.11.1",
-    "powerbi-visuals-utils-formattingmodel": "6.0.4"
+    "powerbi-visuals-utils-formattingmodel": "6.0.4",
+    "powerbi-visuals-utils-formattingutils": "6.1.2"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
     "@typescript-eslint/eslint-plugin": "^8.8.0",
+    "esbuild": "^0.24.0",
     "eslint": "^9.11.1",
     "eslint-plugin-powerbi-visuals": "^1.0.0",
     "powerbi-visuals-tools": "^7.2.1",

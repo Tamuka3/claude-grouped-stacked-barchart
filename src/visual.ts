@@ -20,7 +20,7 @@ import DataViewCategoryColumn = powerbi.DataViewCategoryColumn;
 import DataViewValueColumnGroup = powerbi.DataViewValueColumnGroup;
 
 import {
-    legendPlacement, localizeEnumItems, patternItems, shadeDirectionItems, textStyle, TextStyle,
+    LabelFormatSettings, legendPlacement, localizeEnumItems, patternItems, shadeDirectionItems, textStyle, TextStyle,
     VisualFormattingSettingsModel
 } from "./settings";
 import {
@@ -28,6 +28,7 @@ import {
     patternId, PatternType, resolveGroupStyle
 } from "./groupStyles";
 import { SortSpec, toSortMode } from "./sorting";
+import { createLabelFormatter, createModelFormatter, LabelFormatOptions, toLabelFormatType } from "./labelFormat";
 import {
     axisLabels, buildModel, ChartModel, DisplayUnits, formatNumber, formatPercent, ModelInput,
     resolveUnits, Segment, StackMode, toLabel
@@ -157,6 +158,9 @@ export class Visual implements IVisual {
     private categoryDisplayName = "Axis";
     private groupDisplayName = "Group";
     private stackDisplayName = "Stack";
+    /** The measure's format string from the data model, and a formatter that applies it (tooltips). */
+    private modelFormat: string | undefined;
+    private modelValue: (v: number) => string = v => v.toLocaleString();
 
     constructor(options: VisualConstructorOptions) {
         this.host = options.host;
@@ -241,6 +245,8 @@ export class Visual implements IVisual {
                 legend.value = legend.items.find(i => i.value === (legacy.atTop ? "topLeft" : "bottomLeft"));
             }
             this.formattingSettings.layout.barSize.visible = this.isFixedBarSize();
+            this.formattingSettings.dataLabels.segmentFormat.updateVisibility();
+            this.formattingSettings.dataLabels.totalFormat.updateVisibility();
             const mode = this.formattingSettings.general.stackMode.value.value as StackMode;
             this.model = dataView ? this.buildModelFromDataView(dataView, mode) : null;
 
@@ -294,6 +300,8 @@ export class Visual implements IVisual {
         const groupedValues: DataViewValueColumnGroup[] = valueColumns.grouped();
         const palette = this.host.colorPalette;
         const measureName = valueColumns[0].source.displayName;
+        this.modelFormat = valueColumns[0].source.format || undefined;
+        this.modelValue = createModelFormatter(this.modelFormat, this.culture());
 
         const series: ModelInput<ISelectionId>["series"] = [];
         groupedValues.forEach((group, index) => {
@@ -577,7 +585,11 @@ export class Visual implements IVisual {
         const maxAbs = Math.max(Math.abs(model.minValue), Math.abs(model.maxValue));
         const units = resolveUnits(s.valueAxis.displayUnits.value.value as DisplayUnits, maxAbs);
         const fmtAxis = (v: number) => percent ? formatPercent(v, 0) : formatNumber(v, units, decimals);
-        const fmtLabel = (v: number) => formatNumber(v, units, decimals);
+        // Data labels have their own number format options (see LabelFormatSettings).
+        const segFormat = createLabelFormatter(this.labelFormatOptions(s.dataLabels.segmentFormat), this.modelFormat, this.culture(), maxAbs);
+        const totalFormat = createLabelFormatter(this.labelFormatOptions(s.dataLabels.totalFormat), this.modelFormat, this.culture(), maxAbs);
+        const segDecimals = s.dataLabels.segmentFormat.decimals.value;
+        const shareDecimals = typeof segDecimals === "number" && isFinite(segDecimals) ? Math.max(0, Math.min(10, segDecimals)) : 1;
 
         const valueDomain: [number, number] = percent
             ? [model.minValue < 0 ? -1 : 0, model.maxValue > 0 ? 1 : 0]
@@ -782,7 +794,7 @@ export class Visual implements IVisual {
                 if (showGroupLabels) {
                     groupLabels.push({ pos: barPos, size: barSize, text: bar.groupLabel });
                 }
-                const totalText = fmtLabel(bar.total);
+                const totalText = totalFormat(bar.total);
                 // Skip totals that would collide with the neighbouring bar's total.
                 const totalFits = horizontal
                     ? totalStyle.size <= groupScale.step()
@@ -882,7 +894,8 @@ export class Visual implements IVisual {
         if (s.dataLabels.show.value) {
             const segmentLabels = laid
                 .map(d => {
-                    const text = percent ? formatPercent(d.segment.displayValue, decimals) : fmtLabel(d.segment.value);
+                    // In 100% stacked mode segment labels show each segment's share.
+                    const text = percent ? formatPercent(d.segment.displayValue, shareDecimals) : segFormat(d.segment.value);
                     const fits = measureText(text, segStyle) + 4 <= d.width && segStyle.size + 2 <= d.height;
                     return fits ? { d, text } : null;
                 })
@@ -1003,6 +1016,22 @@ export class Visual implements IVisual {
         }
 
         this.applySelectionStyles();
+    }
+
+    private culture(): string {
+        return (this.host && this.host.locale) || "en-US";
+    }
+
+    private labelFormatOptions(f: LabelFormatSettings): LabelFormatOptions {
+        const decimals = f.decimals.value;
+        return {
+            format: toLabelFormatType(f.format.value && f.format.value.value),
+            customFormat: f.customFormat.value,
+            percentFormat: !!f.percentFormat.value,
+            thousands: f.thousands.value !== false,
+            decimals: typeof decimals === "number" && isFinite(decimals) ? decimals : null,
+            displayUnits: String((f.displayUnits.value && f.displayUnits.value.value) || "auto") as DisplayUnits
+        };
     }
 
     private isFixedBarSize(): boolean {
@@ -1207,14 +1236,14 @@ export class Visual implements IVisual {
         }
         items.push({
             displayName: model.measureName,
-            value: d.segment.value.toLocaleString(),
+            value: this.modelValue(d.segment.value),
             color: model.hasStacks ? undefined : d.segment.color
         });
         if (percent) {
             items.push({ displayName: this.t("Tooltip_PercentOfBar", "% of bar"), value: formatPercent(d.segment.displayValue, 1) });
         }
         if (model.hasStacks) {
-            items.push({ displayName: this.t("Tooltip_BarTotal", "Bar total"), value: d.barTotal.toLocaleString() });
+            items.push({ displayName: this.t("Tooltip_BarTotal", "Bar total"), value: this.modelValue(d.barTotal) });
         }
         return items;
     }
@@ -1230,7 +1259,7 @@ export class Visual implements IVisual {
         if (d.categoryLabel) { parts.push(d.categoryLabel); }
         if (model.hasGroups) { parts.push(d.groupLabel); }
         if (model.hasStacks) { parts.push(d.segment.seriesName); }
-        let value = `${model.measureName} ${d.segment.value.toLocaleString()}`;
+        let value = `${model.measureName} ${this.modelValue(d.segment.value)}`;
         if (percent) {
             value += ` (${formatPercent(d.segment.displayValue, 1)})`;
         }

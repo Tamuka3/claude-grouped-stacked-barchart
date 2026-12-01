@@ -79,6 +79,7 @@ Select the visual and open **Format visual** (the paintbrush icon).
 | **Category axis** | On or off. **Category labels** and **Group labels** each have their own font, size, colour, bold, italic and underline; group labels can be turned off |
 | **Value axis** | On or off, gridlines, display units (K / M / bn), decimal places, text |
 | **Data labels** | **Segment labels** (shown only where they fit) and **Bar totals**, each with its own on/off switch, font, size, colour, bold, italic, underline and **alignment**. Segment labels align left, centre or right inside each segment. Totals align left, centre or right: above columns they line up with the column's edges; for horizontal bars, *Right* lines every total up in one column at the right. *Auto* keeps the standard placement. |
+| **Segment label format / Bar total format** | Number format for each label type, like Power BI's *Format options*: **Format** (General uses the measure's own format from your model, e.g. $; also Whole number, Decimal number, Currency, Percentage, Scientific, or Custom with a format string such as `$#,0.0` or `0.0%`), **Percentage format**, **Thousands separator**, **Decimal places** (empty = Auto) and **Display units** (Auto / None / Thousands / Millions / Billions). Tooltips always use the measure's own format. |
 
 ## 5. Interact with it
 

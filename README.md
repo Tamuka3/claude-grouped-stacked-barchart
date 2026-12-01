@@ -33,6 +33,9 @@ Every field is optional except **Values**. Leave *Group* empty for a plain stack
   pattern (stripes, crosshatch, dots, outline, with adjustable size) on top of the series colour, set
   automatically or per scenario, with its own legend row
 - Segment data labels (shown only when they fit) and bar totals, each aligned left, centre or right
+- Number format options for segment labels and totals (general / model format, whole, decimal, currency,
+  percentage, scientific, custom format strings; percentage toggle, thousands separator, decimals,
+  display units); tooltips use the measure's own format
 - Font, size, colour, bold, italic and underline for segment labels, bar totals, category labels,
   group labels, legend title and legend items
 - Legend at top or bottom, aligned left, centre or right, value axis display units (auto / K / M / bn) and decimals, gridlines

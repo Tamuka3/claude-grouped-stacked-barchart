@@ -109,6 +109,85 @@ export function textStyle(font: formattingSettings.FontControl, color: formattin
     };
 }
 
+const labelFormatItems: powerbi.IEnumMember[] = [
+    { value: "general", displayName: "General" },
+    { value: "whole", displayName: "Whole number" },
+    { value: "decimal", displayName: "Decimal number" },
+    { value: "currency", displayName: "Currency" },
+    { value: "percent", displayName: "Percentage" },
+    { value: "scientific", displayName: "Scientific" },
+    { value: "custom", displayName: "Custom" }
+];
+
+const labelUnitItems: powerbi.IEnumMember[] = [
+    { value: "auto", displayName: "Auto" },
+    { value: "none", displayName: "None" },
+    { value: "thousands", displayName: "Thousands" },
+    { value: "millions", displayName: "Millions" },
+    { value: "billions", displayName: "Billions" }
+];
+
+/**
+ * Number format options for one label type, like Power BI's "Format options". With a prefix the
+ * property names become e.g. "totalFormat"; without one they are "format", "decimals", ...
+ */
+export class LabelFormatSettings {
+    format: formattingSettings.ItemDropdown;
+    customFormat: formattingSettings.TextInput;
+    percentFormat: formattingSettings.ToggleSwitch;
+    thousands: formattingSettings.ToggleSwitch;
+    decimals: formattingSettings.NumUpDown;
+    displayUnits: formattingSettings.ItemDropdown;
+    group: formattingSettings.Group;
+
+    constructor(prefix: string, groupName: string, displayName: string, displayNameKey: string) {
+        const n = (base: string) => prefix ? prefix + base[0].toUpperCase() + base.slice(1) : base;
+        this.format = new formattingSettings.ItemDropdown({
+            name: n("format"), displayName: "Format", displayNameKey: "LabelFormat_Format",
+            items: labelFormatItems, value: labelFormatItems[0]
+        });
+        this.customFormat = new formattingSettings.TextInput({
+            name: n("customFormat"), displayName: "Custom format", displayNameKey: "LabelFormat_Custom",
+            description: "A Power BI format string, e.g. $#,0.0 or 0.0%", descriptionKey: "LabelFormat_CustomHelp",
+            placeholder: "#,0.0", value: ""
+        });
+        this.percentFormat = new formattingSettings.ToggleSwitch({
+            name: n("percentFormat"), displayName: "Percentage format", displayNameKey: "LabelFormat_Percent", value: false
+        });
+        this.thousands = new formattingSettings.ToggleSwitch({
+            name: n("thousands"), displayName: "Thousands separator", displayNameKey: "LabelFormat_Thousands", value: true
+        });
+        // Empty (null) means Auto, as in Power BI's own Decimal places box.
+        this.decimals = new formattingSettings.NumUpDown({
+            name: n("decimals"), displayName: "Decimal places", displayNameKey: "Decimals",
+            value: null as unknown as number,
+            options: {
+                minValue: { type: powerbi.visuals.ValidatorType.Min, value: 0 },
+                maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 10 }
+            }
+        });
+        this.displayUnits = new formattingSettings.ItemDropdown({
+            name: n("displayUnits"), displayName: "Display units", displayNameKey: "DisplayUnits",
+            items: labelUnitItems, value: labelUnitItems[0]
+        });
+        this.group = new formattingSettings.Group({
+            name: groupName, displayName, displayNameKey,
+            slices: [this.format, this.customFormat, this.percentFormat, this.thousands, this.decimals, this.displayUnits]
+        });
+    }
+
+    /** Shows only the options that apply to the chosen format. */
+    updateVisibility(): void {
+        const fmt = String(this.format.value && this.format.value.value);
+        this.customFormat.visible = fmt === "custom";
+        this.percentFormat.visible = fmt === "general" || fmt === "whole" || fmt === "decimal";
+        const unitless = fmt === "custom" || fmt === "percent" || fmt === "scientific" || (this.percentFormat.visible && this.percentFormat.value);
+        this.displayUnits.visible = !unitless;
+        this.thousands.visible = fmt !== "custom" && fmt !== "scientific";
+        this.decimals.visible = fmt !== "custom";
+    }
+}
+
 const labelAlignItems: powerbi.IEnumMember[] = [
     { value: "left", displayName: "Left" },
     { value: "center", displayName: "Center" },
@@ -397,7 +476,10 @@ class DataLabelsCard extends formattingSettings.CompositeCard {
     name: string = "dataLabels";
     displayName: string = "Data labels";
     displayNameKey: string = "Card_DataLabels";
-    groups: Array<formattingSettings.Group> = [this.segments, this.totals];
+    segmentFormat = new LabelFormatSettings("", "segmentFormat", "Segment label format", "Group_SegmentFormat");
+    totalFormat = new LabelFormatSettings("total", "totalFormat", "Bar total format", "Group_TotalFormat");
+
+    groups: Array<formattingSettings.Group> = [this.segments, this.segmentFormat.group, this.totals, this.totalFormat.group];
 }
 
 /**
@@ -438,6 +520,11 @@ const enumKeyMaps: [powerbi.IEnumMember[], { [value: string]: string }][] = [
         bottomLeft: "Position_BottomLeft", bottomCenter: "Position_BottomCenter", bottomRight: "Position_BottomRight"
     }],
     [barSizingItems, { fit: "BarSizing_Fit", fixed: "BarSizing_Fixed" }],
+    [labelFormatItems, {
+        general: "LabelFormat_General", whole: "LabelFormat_Whole", decimal: "LabelFormat_Decimal", currency: "LabelFormat_Currency",
+        percent: "LabelFormat_Percentage", scientific: "LabelFormat_Scientific", custom: "Sort_CustomOption"
+    }],
+    [labelUnitItems, { auto: "Units_Auto", none: "Units_None", thousands: "Units_Thousands", millions: "Units_Millions", billions: "Units_Billions" }],
     [labelAlignItems, { left: "Align_Left", center: "Align_Center", right: "Align_Right" }],
     [totalAlignItems, { auto: "Align_Auto", left: "Align_Left", center: "Align_Center", right: "Align_Right" }],
     [sortItems, {

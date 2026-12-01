@@ -600,6 +600,190 @@
                             }
                         ]
                     }
+                },
+                "format": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "general",
+                                "displayName": "General",
+                                "displayNameKey": "LabelFormat_General"
+                            },
+                            {
+                                "value": "whole",
+                                "displayName": "Whole number",
+                                "displayNameKey": "LabelFormat_Whole"
+                            },
+                            {
+                                "value": "decimal",
+                                "displayName": "Decimal number",
+                                "displayNameKey": "LabelFormat_Decimal"
+                            },
+                            {
+                                "value": "currency",
+                                "displayName": "Currency",
+                                "displayNameKey": "LabelFormat_Currency"
+                            },
+                            {
+                                "value": "percent",
+                                "displayName": "Percentage",
+                                "displayNameKey": "LabelFormat_Percentage"
+                            },
+                            {
+                                "value": "scientific",
+                                "displayName": "Scientific",
+                                "displayNameKey": "LabelFormat_Scientific"
+                            },
+                            {
+                                "value": "custom",
+                                "displayName": "Custom",
+                                "displayNameKey": "Sort_CustomOption"
+                            }
+                        ]
+                    }
+                },
+                "customFormat": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "percentFormat": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "thousands": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "decimals": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "displayUnits": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Units_Auto"
+                            },
+                            {
+                                "value": "none",
+                                "displayName": "None",
+                                "displayNameKey": "Units_None"
+                            },
+                            {
+                                "value": "thousands",
+                                "displayName": "Thousands",
+                                "displayNameKey": "Units_Thousands"
+                            },
+                            {
+                                "value": "millions",
+                                "displayName": "Millions",
+                                "displayNameKey": "Units_Millions"
+                            },
+                            {
+                                "value": "billions",
+                                "displayName": "Billions",
+                                "displayNameKey": "Units_Billions"
+                            }
+                        ]
+                    }
+                },
+                "totalFormat": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "general",
+                                "displayName": "General",
+                                "displayNameKey": "LabelFormat_General"
+                            },
+                            {
+                                "value": "whole",
+                                "displayName": "Whole number",
+                                "displayNameKey": "LabelFormat_Whole"
+                            },
+                            {
+                                "value": "decimal",
+                                "displayName": "Decimal number",
+                                "displayNameKey": "LabelFormat_Decimal"
+                            },
+                            {
+                                "value": "currency",
+                                "displayName": "Currency",
+                                "displayNameKey": "LabelFormat_Currency"
+                            },
+                            {
+                                "value": "percent",
+                                "displayName": "Percentage",
+                                "displayNameKey": "LabelFormat_Percentage"
+                            },
+                            {
+                                "value": "scientific",
+                                "displayName": "Scientific",
+                                "displayNameKey": "LabelFormat_Scientific"
+                            },
+                            {
+                                "value": "custom",
+                                "displayName": "Custom",
+                                "displayNameKey": "Sort_CustomOption"
+                            }
+                        ]
+                    }
+                },
+                "totalCustomFormat": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "totalPercentFormat": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "totalThousands": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "totalDecimals": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "totalDisplayUnits": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Units_Auto"
+                            },
+                            {
+                                "value": "none",
+                                "displayName": "None",
+                                "displayNameKey": "Units_None"
+                            },
+                            {
+                                "value": "thousands",
+                                "displayName": "Thousands",
+                                "displayNameKey": "Units_Thousands"
+                            },
+                            {
+                                "value": "millions",
+                                "displayName": "Millions",
+                                "displayNameKey": "Units_Millions"
+                            },
+                            {
+                                "value": "billions",
+                                "displayName": "Billions",
+                                "displayNameKey": "Units_Billions"
+                            }
+                        ]
+                    }
                 }
             }
         },

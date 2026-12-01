@@ -11,7 +11,8 @@ svg.gsb-chart {
         transition: fill-opacity 120ms ease-out;
     }
 
-    .gsb-legend-item {
+    .gsb-legend-item,
+    .gsb-legend-group {
         cursor: pointer;
     }
 
@@ -21,6 +22,7 @@ svg.gsb-chart {
     }
 
     .gsb-legend-item text,
+    .gsb-legend-group text,
     .gsb-category-axis text {
         pointer-events: auto;
     }
@@ -55,7 +57,8 @@ svg.gsb-chart {
 
 svg.gsb-chart {
     .gsb-segment:focus,
-    .gsb-legend-item:focus {
+    .gsb-legend-item:focus,
+    .gsb-legend-group:focus {
         outline: none;
     }
 
@@ -65,7 +68,8 @@ svg.gsb-chart {
         stroke-dasharray: 3 2;
     }
 
-    .gsb-legend-item:focus-visible rect {
+    .gsb-legend-item:focus-visible rect,
+    .gsb-legend-group:focus-visible rect {
         stroke: #252423;
         stroke-width: 2px;
     }

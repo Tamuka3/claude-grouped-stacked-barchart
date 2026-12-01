@@ -12,7 +12,7 @@
     "start": "pbiviz start",
     "package": "pbiviz package",
     "lint": "npx eslint .",
-    "test": "tsc -p tsconfig.test.json && node --test .tmp/test/test/dataModel.test.js"
+    "test": "tsc -p tsconfig.test.json && node --test .tmp/test/test/dataModel.test.js .tmp/test/test/groupStyles.test.js"
   },
   "dependencies": {
     "@types/d3": "7.4.3",

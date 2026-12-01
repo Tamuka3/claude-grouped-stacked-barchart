@@ -58,6 +58,7 @@ Select the visual and open **Format visual** (the paintbrush icon).
 | ---- | ------------------- |
 | **Chart type** | Orientation (vertical columns or horizontal bars); Stacked or 100% stacked |
 | **Series colors** | Colour for each stack value. The defaults follow the report theme. |
+| **Scenario styles** | How each **Group** value (e.g. Budget / Actual / Forecast) is set apart: shades + patterns, shades only, patterns only, or off. Under each scenario you can pick its pattern (solid, diagonal stripes, crosshatch, dots, horizontal lines, outline) and how much to lighten it. A second legend row shows each scenario's style. |
 | **Spacing** | Space between categories, space between bars, corner radius |
 | **Legend** | On or off, top or bottom, text size and colour |
 | **Category axis** | On or off, group labels under the bars, text size and colour |

@@ -5,8 +5,16 @@
         "moduleResolution": "node",
         "outDir": "./.tmp/test",
         "strict": false,
-        "types": ["node"],
-        "lib": ["es2022", "dom"]
+        "types": [
+            "node"
+        ],
+        "lib": [
+            "es2022",
+            "dom"
+        ]
     },
-    "files": ["./test/dataModel.test.ts"]
+    "files": [
+        "./test/dataModel.test.ts",
+        "./test/groupStyles.test.ts"
+    ]
 }

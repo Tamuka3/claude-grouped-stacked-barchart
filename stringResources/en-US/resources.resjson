@@ -50,5 +50,21 @@
     "SegmentLabelColor": "Segment label color",
     "TotalLabelColor": "Total label color",
     "Aria_Chart": "Grouped and stacked bar chart. Use arrow keys to move between bars and segments, Enter or Space to select, Escape to clear.",
-    "Aria_Legend": "Legend"
+    "Aria_Legend": "Legend",
+    "Card_GroupStyle": "Scenario styles",
+    "GroupStyle_Mode": "Style",
+    "GroupStyle_ShowLegend": "Show scenario legend",
+    "GroupStyle_Both": "Shades + patterns",
+    "GroupStyle_Shades": "Shades only",
+    "GroupStyle_Patterns": "Patterns only",
+    "GroupStyle_Off": "Off",
+    "GroupStyle_Pattern": "Pattern",
+    "GroupStyle_Lighten": "Lighten (%)",
+    "Pattern_Auto": "Auto",
+    "Pattern_Solid": "Solid",
+    "Pattern_Diagonal": "Diagonal stripes",
+    "Pattern_Crosshatch": "Crosshatch",
+    "Pattern_Dots": "Dots",
+    "Pattern_Horizontal": "Horizontal lines",
+    "Pattern_Outline": "Outline"
 }

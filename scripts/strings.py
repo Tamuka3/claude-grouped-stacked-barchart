@@ -54,6 +54,22 @@ S = {
  "TotalLabelColor": ("Total label color", "Couleur des étiquettes de total"),
  "Aria_Chart": ("Grouped and stacked bar chart. Use arrow keys to move between bars and segments, Enter or Space to select, Escape to clear.", "Graphique à barres groupées et empilées. Utilisez les flèches pour vous déplacer, Entrée ou Espace pour sélectionner, Échap pour effacer."),
  "Aria_Legend": ("Legend", "Légende"),
+ "Card_GroupStyle": ("Scenario styles", "Styles des scénarios"),
+ "GroupStyle_Mode": ("Style", "Style"),
+ "GroupStyle_ShowLegend": ("Show scenario legend", "Afficher la légende des scénarios"),
+ "GroupStyle_Both": ("Shades + patterns", "Nuances + motifs"),
+ "GroupStyle_Shades": ("Shades only", "Nuances seulement"),
+ "GroupStyle_Patterns": ("Patterns only", "Motifs seulement"),
+ "GroupStyle_Off": ("Off", "Désactivé"),
+ "GroupStyle_Pattern": ("Pattern", "Motif"),
+ "GroupStyle_Lighten": ("Lighten (%)", "Éclaircir (%)"),
+ "Pattern_Auto": ("Auto", "Auto"),
+ "Pattern_Solid": ("Solid", "Plein"),
+ "Pattern_Diagonal": ("Diagonal stripes", "Rayures diagonales"),
+ "Pattern_Crosshatch": ("Crosshatch", "Hachures croisées"),
+ "Pattern_Dots": ("Dots", "Points"),
+ "Pattern_Horizontal": ("Horizontal lines", "Lignes horizontales"),
+ "Pattern_Outline": ("Outline", "Contour"),
 }
 LOCALES = ["en-US", "fr-FR"]
 root = os.path.join(os.path.dirname(__file__), "..", "stringResources")

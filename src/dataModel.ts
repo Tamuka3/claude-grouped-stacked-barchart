@@ -37,6 +37,8 @@ export interface Segment<TId> {
 export interface Bar<TId> {
     groupKey: string;
     groupLabel: string;
+    /** Index of the group in ChartModel.groups (drives scenario styling). */
+    groupIndex: number;
     segments: Segment<TId>[];
     /** Sum of positive raw values. */
     positiveTotal: number;
@@ -167,6 +169,7 @@ export function buildModel<TId>(input: ModelInput<TId>, mode: StackMode): ChartM
             .map(groupKey => {
                 const segments = groupMap.get(groupKey).sort((a, b) => a.seriesIndex - b.seriesIndex);
                 const bar = stackBar(groupKey, segments, mode);
+                bar.groupIndex = groupOrder.indexOf(groupKey);
                 minValue = Math.min(minValue, bar.negativeExtent);
                 maxValue = Math.max(maxValue, bar.positiveExtent);
                 return bar;
@@ -220,6 +223,7 @@ export function stackBar<TId>(groupKey: string, segments: Segment<TId>[], mode: 
     return {
         groupKey,
         groupLabel: groupKey,
+        groupIndex: 0,
         segments,
         positiveTotal,
         negativeTotal,

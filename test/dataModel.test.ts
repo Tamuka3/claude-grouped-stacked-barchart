@@ -21,6 +21,8 @@ test("groups rows into categories > bars > stacked segments", () => {
     assert.deepEqual(m.groups, ["Plan", "Actual"]);
     const plan2024 = m.categories[0].bars[0];
     assert.equal(plan2024.groupLabel, "Plan");
+    assert.equal(plan2024.groupIndex, 0);
+    assert.equal(m.categories[0].bars[1].groupIndex, 1);
     assert.deepEqual(plan2024.segments.map(s => [s.start, s.end]), [[0, 10], [10, 15]]);
     assert.equal(plan2024.total, 15);
     assert.equal(m.maxValue, 30);

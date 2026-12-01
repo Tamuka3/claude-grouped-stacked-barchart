@@ -30,6 +30,23 @@ const displayUnitItems: powerbi.IEnumMember[] = [
     { value: "billions", displayName: "Billions" }
 ];
 
+const groupStyleModeItems: powerbi.IEnumMember[] = [
+    { value: "both", displayName: "Shades + patterns" },
+    { value: "shades", displayName: "Shades only" },
+    { value: "patterns", displayName: "Patterns only" },
+    { value: "off", displayName: "Off" }
+];
+
+export const patternItems: powerbi.IEnumMember[] = [
+    { value: "auto", displayName: "Auto" },
+    { value: "solid", displayName: "Solid" },
+    { value: "diagonal", displayName: "Diagonal stripes" },
+    { value: "crosshatch", displayName: "Crosshatch" },
+    { value: "dots", displayName: "Dots" },
+    { value: "horizontal", displayName: "Horizontal lines" },
+    { value: "outline", displayName: "Outline" }
+];
+
 class GeneralCard extends FormattingSettingsCard {
     orientation = new formattingSettings.ItemDropdown({
         name: "orientation",
@@ -191,18 +208,53 @@ class DataLabelsCard extends FormattingSettingsCard {
     slices: Array<FormattingSettingsSlice> = [this.show, this.showTotals, this.fontSize, this.color, this.totalColor];
 }
 
-const enumKeys: { [value: string]: string } = {
-    vertical: "Orientation_Vertical", horizontal: "Orientation_Horizontal",
-    stacked: "StackMode_Stacked", percent: "StackMode_Percent",
-    top: "Position_Top", bottom: "Position_Bottom",
-    auto: "Units_Auto", none: "Units_None", thousands: "Units_Thousands", millions: "Units_Millions", billions: "Units_Billions"
-};
+/**
+ * Scenario styles. The top group holds the overall style; one group per Group (scenario) value is
+ * added at runtime with pattern and lighten slices bound to that scenario's selector.
+ */
+export class GroupStyleCard extends formattingSettings.CompositeCard {
+    mode = new formattingSettings.ItemDropdown({
+        name: "mode",
+        displayName: "Style", displayNameKey: "GroupStyle_Mode",
+        items: groupStyleModeItems,
+        value: groupStyleModeItems[0]
+    });
+
+    showLegend = new formattingSettings.ToggleSwitch({
+        name: "showLegend",
+        displayName: "Show scenario legend", displayNameKey: "GroupStyle_ShowLegend",
+        value: true
+    });
+
+    general = new formattingSettings.Group({
+        name: "groupStyleGeneral",
+        displayName: "Style", displayNameKey: "GroupStyle_Mode",
+        slices: [this.mode, this.showLegend]
+    });
+
+    name: string = "groupStyle";
+    displayName: string = "Scenario styles";
+    displayNameKey: string = "Card_GroupStyle";
+    groups: Array<formattingSettings.Group> = [this.general];
+}
+
+const enumKeyMaps: [powerbi.IEnumMember[], { [value: string]: string }][] = [
+    [orientationItems, { vertical: "Orientation_Vertical", horizontal: "Orientation_Horizontal" }],
+    [stackModeItems, { stacked: "StackMode_Stacked", percent: "StackMode_Percent" }],
+    [legendPositionItems, { top: "Position_Top", bottom: "Position_Bottom" }],
+    [displayUnitItems, { auto: "Units_Auto", none: "Units_None", thousands: "Units_Thousands", millions: "Units_Millions", billions: "Units_Billions" }],
+    [groupStyleModeItems, { both: "GroupStyle_Both", shades: "GroupStyle_Shades", patterns: "GroupStyle_Patterns", off: "GroupStyle_Off" }],
+    [patternItems, {
+        auto: "Pattern_Auto", solid: "Pattern_Solid", diagonal: "Pattern_Diagonal", crosshatch: "Pattern_Crosshatch",
+        dots: "Pattern_Dots", horizontal: "Pattern_Horizontal", outline: "Pattern_Outline"
+    }]
+];
 
 /** The formatting-model utils do not localize dropdown items, so we do it here. */
 export function localizeEnumItems(localizationManager: powerbi.extensibility.ILocalizationManager): void {
-    for (const items of [orientationItems, stackModeItems, legendPositionItems, displayUnitItems]) {
+    for (const [items, keys] of enumKeyMaps) {
         for (const item of items) {
-            const key = enumKeys[String(item.value)];
+            const key = keys[String(item.value)];
             const text = key && localizationManager.getDisplayName(key);
             if (text && text !== key) {
                 item.displayName = text;
@@ -214,11 +266,12 @@ export function localizeEnumItems(localizationManager: powerbi.extensibility.ILo
 export class VisualFormattingSettingsModel extends FormattingSettingsModel {
     general = new GeneralCard();
     dataPoint = new DataPointCard();
+    groupStyle = new GroupStyleCard();
     layout = new LayoutCard();
     legend = new LegendCard();
     categoryAxis = new CategoryAxisCard();
     valueAxis = new ValueAxisCard();
     dataLabels = new DataLabelsCard();
 
-    cards = [this.general, this.dataPoint, this.layout, this.legend, this.categoryAxis, this.valueAxis, this.dataLabels];
+    cards = [this.general, this.dataPoint, this.groupStyle, this.layout, this.legend, this.categoryAxis, this.valueAxis, this.dataLabels];
 }

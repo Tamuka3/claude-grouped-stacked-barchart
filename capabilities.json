@@ -333,6 +333,87 @@
                     }
                 }
             }
+        },
+        "groupStyle": {
+            "properties": {
+                "mode": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "both",
+                                "displayName": "Shades + patterns",
+                                "displayNameKey": "GroupStyle_Both"
+                            },
+                            {
+                                "value": "shades",
+                                "displayName": "Shades only",
+                                "displayNameKey": "GroupStyle_Shades"
+                            },
+                            {
+                                "value": "patterns",
+                                "displayName": "Patterns only",
+                                "displayNameKey": "GroupStyle_Patterns"
+                            },
+                            {
+                                "value": "off",
+                                "displayName": "Off",
+                                "displayNameKey": "GroupStyle_Off"
+                            }
+                        ]
+                    }
+                },
+                "pattern": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Auto",
+                                "displayNameKey": "Pattern_Auto"
+                            },
+                            {
+                                "value": "solid",
+                                "displayName": "Solid",
+                                "displayNameKey": "Pattern_Solid"
+                            },
+                            {
+                                "value": "diagonal",
+                                "displayName": "Diagonal stripes",
+                                "displayNameKey": "Pattern_Diagonal"
+                            },
+                            {
+                                "value": "crosshatch",
+                                "displayName": "Crosshatch",
+                                "displayNameKey": "Pattern_Crosshatch"
+                            },
+                            {
+                                "value": "dots",
+                                "displayName": "Dots",
+                                "displayNameKey": "Pattern_Dots"
+                            },
+                            {
+                                "value": "horizontal",
+                                "displayName": "Horizontal lines",
+                                "displayNameKey": "Pattern_Horizontal"
+                            },
+                            {
+                                "value": "outline",
+                                "displayName": "Outline",
+                                "displayNameKey": "Pattern_Outline"
+                            }
+                        ]
+                    }
+                },
+                "lighten": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "showLegend": {
+                    "type": {
+                        "bool": true
+                    }
+                }
+            }
         }
     },
     "tooltips": {

@@ -19,7 +19,10 @@ import DataView = powerbi.DataView;
 import DataViewCategoryColumn = powerbi.DataViewCategoryColumn;
 import DataViewValueColumnGroup = powerbi.DataViewValueColumnGroup;
 
-import { localizeEnumItems, VisualFormattingSettingsModel } from "./settings";
+import { localizeEnumItems, patternItems, VisualFormattingSettingsModel } from "./settings";
+import {
+    GroupStyle, GroupStyleMode, GroupStyleOverride, lighten, patternId, PatternType, resolveGroupStyle
+} from "./groupStyles";
 import {
     buildModel, ChartModel, DisplayUnits, formatNumber, formatPercent, ModelInput,
     resolveUnits, Segment, StackMode, toLabel
@@ -39,6 +42,18 @@ interface LaidOutSegment {
     segOrdinal: number;
     x: number; y: number; width: number; height: number;
 }
+
+interface GroupInfo {
+    index: number;
+    label: string;
+    selectionId: ISelectionId;
+    override: GroupStyleOverride;
+}
+
+interface PatternDef { id: string; type: PatternType; background: string; ink: string; }
+
+/** Neutral swatch colour used to show scenario styles in the legend. */
+const SCENARIO_SWATCH = "#8A8886";
 
 const FONT_FAMILY = "\"Segoe UI\", wf_segoe-ui_normal, helvetica, arial, sans-serif";
 const LEGEND_SWATCH = 10;
@@ -99,6 +114,10 @@ export class Visual implements IVisual {
     private landing: Selection<HTMLDivElement, unknown, null, undefined>;
 
     private model: ChartModel<ISelectionId> | null = null;
+    private defs: SvgSel<SVGDefsElement>;
+    /** Group (scenario) label -> selection id, position and Format-pane overrides. */
+    private groupInfos = new Map<string, GroupInfo>();
+    private groupStyleMode: GroupStyleMode = "both";
     private categoryDisplayName = "Axis";
     private groupDisplayName = "Group";
     private stackDisplayName = "Stack";
@@ -116,6 +135,7 @@ export class Visual implements IVisual {
         this.svg = select(this.root).append("svg").classed("gsb-chart", true)
             .attr("role", "group")
             .attr("aria-label", this.t("Aria_Chart", "Grouped and stacked bar chart"));
+        this.defs = this.svg.append("defs");
         this.legendG = this.svg.append("g").classed("gsb-legend", true)
             .attr("role", "group")
             .attr("aria-label", this.t("Aria_Legend", "Legend"));
@@ -260,6 +280,8 @@ export class Visual implements IVisual {
                 : { metadata: s.key }
         }));
 
+        this.buildGroupInfos(grpCol);
+
         return buildModel<ISelectionId>({
             rowCount,
             categoryValues: catCol ? catCol.values : undefined,
@@ -268,6 +290,131 @@ export class Visual implements IVisual {
             hasStacks,
             measureName
         }, mode);
+    }
+
+    /** Collects each scenario's selection id and saved overrides, and builds its Format-pane group. */
+    private buildGroupInfos(grpCol: DataViewCategoryColumn | undefined): void {
+        const card = this.formattingSettings.groupStyle;
+        this.groupStyleMode = card.mode.value.value as GroupStyleMode;
+        this.groupInfos = new Map();
+        card.visible = !!grpCol;
+        card.groups = [card.general];
+        if (!grpCol) {
+            return;
+        }
+        grpCol.values.forEach((value, row) => {
+            const label = toLabel(value);
+            if (this.groupInfos.has(label)) {
+                return;
+            }
+            const objects = grpCol.objects && grpCol.objects[row];
+            const saved = objects && objects["groupStyle"];
+            this.groupInfos.set(label, {
+                index: this.groupInfos.size,
+                label,
+                selectionId: this.host.createSelectionIdBuilder().withCategory(grpCol, row).createSelectionId(),
+                override: {
+                    pattern: saved && typeof saved["pattern"] === "string" ? String(saved["pattern"]) : undefined,
+                    lighten: saved && typeof saved["lighten"] === "number" ? Number(saved["lighten"]) : undefined
+                }
+            });
+        });
+
+        const showOverrides = this.groupStyleMode !== "off";
+        this.groupInfos.forEach(info => {
+            const selector = info.selectionId.getSelector();
+            const resolved = resolveGroupStyle(info.index, this.groupStyleMode, info.override);
+            const patternValue = info.override.pattern && patternItems.some(i => i.value === info.override.pattern)
+                ? info.override.pattern : "auto";
+            card.groups.push(new formattingSettings.Group({
+                name: `groupStyle_${info.index}`,
+                displayName: info.label,
+                visible: showOverrides,
+                slices: [
+                    new formattingSettings.ItemDropdown({
+                        name: "pattern",
+                        displayName: this.t("GroupStyle_Pattern", "Pattern"),
+                        items: patternItems,
+                        value: patternItems.find(i => i.value === patternValue),
+                        selector
+                    }),
+                    new formattingSettings.Slider({
+                        name: "lighten",
+                        displayName: this.t("GroupStyle_Lighten", "Lighten (%)"),
+                        value: resolved.lighten,
+                        options: {
+                            minValue: { type: powerbi.visuals.ValidatorType.Min, value: 0 },
+                            maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 80 }
+                        },
+                        selector
+                    })
+                ]
+            }));
+        });
+    }
+
+    private groupStyleFor(groupLabel: string): GroupStyle {
+        const info = this.groupInfos.get(groupLabel);
+        return resolveGroupStyle(info ? info.index : 0, info ? this.groupStyleMode : "off", info ? info.override : undefined);
+    }
+
+    /**
+     * Returns the SVG fill (a colour or a url(#pattern)) for a series colour drawn in a scenario style,
+     * registering any pattern it needs in `needed`.
+     */
+    private styledFill(color: string, style: GroupStyle, needed: Map<string, PatternDef>): string {
+        const palette = this.host.colorPalette;
+        if (palette.isHighContrast) {
+            if (style.pattern === "solid" || style.pattern === "outline") {
+                return palette.background.value;
+            }
+            const id = patternId("hc", style.pattern);
+            needed.set(id, { id, type: style.pattern, background: palette.background.value, ink: palette.foreground.value });
+            return `url(#${id})`;
+        }
+        if (style.pattern === "outline") {
+            return lighten(color, Math.max(80, style.lighten));
+        }
+        const base = lighten(color, style.lighten);
+        if (style.pattern === "solid") {
+            return base;
+        }
+        const id = patternId(base, style.pattern);
+        needed.set(id, { id, type: style.pattern, background: base, ink: "rgba(255,255,255,0.6)" });
+        return `url(#${id})`;
+    }
+
+    private renderPatternDefs(needed: Map<string, PatternDef>): void {
+        const size = 8;
+        const patterns = this.defs.selectAll<SVGPatternElement, PatternDef>("pattern")
+            .data(Array.from(needed.values()), d => d.id);
+        patterns.exit().remove();
+        const entered = patterns.enter().append("pattern")
+            .attr("id", d => d.id)
+            .attr("patternUnits", "userSpaceOnUse")
+            .attr("width", size)
+            .attr("height", size);
+        entered.each(function (d) {
+            const p = select(this);
+            p.append("rect").attr("width", size).attr("height", size).attr("fill", d.background);
+            const line = (x1: number, y1: number, x2: number, y2: number) => p.append("line")
+                .attr("x1", x1).attr("y1", y1).attr("x2", x2).attr("y2", y2)
+                .attr("stroke", d.ink).attr("stroke-width", 1.5).attr("stroke-linecap", "square");
+            switch (d.type) {
+                case "diagonal":
+                    line(0, size, size, 0); line(-2, 2, 2, -2); line(size - 2, size + 2, size + 2, size - 2);
+                    break;
+                case "crosshatch":
+                    line(0, size, size, 0); line(0, 0, size, size);
+                    break;
+                case "horizontal":
+                    line(0, size / 2, size, size / 2);
+                    break;
+                case "dots":
+                    p.append("circle").attr("cx", size / 2).attr("cy", size / 2).attr("r", 1.6).attr("fill", d.ink);
+                    break;
+            }
+        });
     }
 
     // ----------------------------------------------------------- rendering
@@ -283,12 +430,20 @@ export class Visual implements IVisual {
         const percent = model.mode === "percent";
 
         // ---- legend
-        const legendShow = s.legend.show.value && model.series.length > 0 && (model.hasStacks || model.series.length > 1);
+        const needed = new Map<string, PatternDef>();
+        const showSeriesLegend = model.series.length > 0 && (model.hasStacks || model.series.length > 1);
+        const showGroupLegend = model.hasGroups && this.groupStyleMode !== "off" && s.groupStyle.showLegend.value;
+        const legendShow = s.legend.show.value && (showSeriesLegend || showGroupLegend);
         const legendFs = s.legend.fontSize.value;
-        const legendHeight = legendShow ? this.renderLegend(width, legendFs, fg || s.legend.color.value.value) : 0;
+        const legendHeight = legendShow
+            ? this.renderLegend(width, legendFs, fg || s.legend.color.value.value, showSeriesLegend, showGroupLegend, needed)
+            : 0;
         const legendAtTop = s.legend.position.value.value !== "bottom";
         this.legendG.attr("transform", `translate(0, ${legendAtTop ? 0 : height - legendHeight})`);
         this.legendG.style("display", legendShow ? null : "none");
+        if (!legendShow) {
+            this.legendG.selectAll("*").remove();
+        }
 
         // ---- value formatting
         const vaFs = s.valueAxis.fontSize.value;
@@ -489,9 +644,13 @@ export class Visual implements IVisual {
             .attr("width", d => Math.max(0, d.width))
             .attr("height", d => Math.max(0, d.height))
             .attr("rx", Math.min(radius, groupScale.bandwidth() / 2))
-            .attr("fill", d => hc ? palette.background.value : d.segment.color)
-            .attr("stroke", hc ? fg : (d => d.width > 3 && d.height > 3 ? "rgba(255,255,255,0.6)" : null))
-            .attr("stroke-width", hc ? 2 : 0.5)
+            .attr("fill", d => this.styledFill(d.segment.color, this.groupStyleFor(d.groupLabel), needed))
+            .attr("stroke", d => {
+                if (hc) { return fg; }
+                if (this.groupStyleFor(d.groupLabel).pattern === "outline") { return d.segment.color; }
+                return d.width > 3 && d.height > 3 ? "rgba(255,255,255,0.6)" : null;
+            })
+            .attr("stroke-width", d => hc ? 2 : (this.groupStyleFor(d.groupLabel).pattern === "outline" ? 1.5 : 0.5))
             .attr("role", "option")
             .attr("aria-label", d => this.segmentAriaLabel(d, percent))
             .on("click", (event: MouseEvent, d) => {
@@ -527,6 +686,7 @@ export class Visual implements IVisual {
             })
             .on("mouseout", () => this.tooltipService.hide({ immediately: false, isTouchEvent: false }));
 
+        this.renderPatternDefs(needed);
         this.laidOut = laid;
         this.barsG.attr("role", "listbox").attr("aria-multiselectable", "true");
         this.updateTabStops();
@@ -550,7 +710,13 @@ export class Visual implements IVisual {
                 .attr("y", l => l.d.y + l.d.height / 2)
                 .attr("text-anchor", "middle")
                 .attr("dominant-baseline", "central")
-                .attr("fill", fg || s.dataLabels.color.value.value)
+                .attr("fill", l => {
+                    const labelColor = fg || s.dataLabels.color.value.value;
+                    // White labels disappear on light or outlined scenario fills, so darken them there.
+                    const style = this.groupStyleFor(l.d.groupLabel);
+                    const light = style.pattern === "outline" || style.lighten >= 45;
+                    return !fg && light && /^#?f{3}(f{3})?$/i.test(labelColor) ? "#252423" : labelColor;
+                })
                 .style("font-size", `${dlFs}px`)
                 .text(l => l.text);
         }
@@ -577,6 +743,7 @@ export class Visual implements IVisual {
             const ca = this.categoryAxisG;
 
             if (horizontal) {
+                ca.attr("transform", null);
                 ca.selectAll("text.gsb-group-label")
                     .data(groupLabels)
                     .join("text")
@@ -658,7 +825,98 @@ export class Visual implements IVisual {
         this.applySelectionStyles();
     }
 
-    private renderLegend(width: number, fontSize: number, color: string): number {
+    private renderLegend(
+        width: number, fontSize: number, color: string,
+        showSeries: boolean, showGroups: boolean, needed: Map<string, PatternDef>
+    ): number {
+        this.legendG.selectAll("*").remove();
+        let height = 0;
+        if (showSeries) {
+            height = this.renderSeriesLegend(width, fontSize, color);
+        }
+        if (showGroups) {
+            height += this.renderGroupLegend(width, fontSize, color, height, needed);
+        }
+        return height;
+    }
+
+    /** Second legend row: one neutral swatch per scenario, drawn in that scenario's style. */
+    private renderGroupLegend(width: number, fontSize: number, color: string, top: number, needed: Map<string, PatternDef>): number {
+        const rowHeight = Math.max(LEGEND_SWATCH, fontSize) + 8;
+        const padX = 8;
+        const gap = 16;
+        const swatch = LEGEND_SWATCH + 4;
+        const titleText = this.groupDisplayName;
+        const titleWidth = measureText(titleText, fontSize) + 10;
+        const items: { info: GroupInfo; x: number; row: number; label: string }[] = [];
+        let x = padX + titleWidth;
+        let row = 0;
+        this.groupInfos.forEach(info => {
+            const label = truncate(info.label, Math.max(40, width / 3), fontSize);
+            const w = swatch + 5 + measureText(label, fontSize);
+            if (x + w > width - padX && x > padX + titleWidth) {
+                row += 1;
+                x = padX + titleWidth;
+            }
+            items.push({ info, x, row, label });
+            x += w + gap;
+        });
+        const visible = items.filter(i => i.row < 2);
+        const rows = visible.length ? visible[visible.length - 1].row + 1 : 0;
+        const y0 = top + 4;
+
+        this.legendG.append("text")
+            .attr("x", padX)
+            .attr("y", y0 + rowHeight / 2)
+            .attr("dominant-baseline", "central")
+            .attr("fill", color)
+            .style("font-size", `${fontSize}px`)
+            .style("font-weight", "600")
+            .text(titleText);
+
+        const palette = this.host.colorPalette;
+        const g = this.legendG.selectAll<SVGGElement, typeof visible[number]>("g.gsb-legend-group")
+            .data(visible)
+            .join("g")
+            .classed("gsb-legend-group", true)
+            .attr("transform", d => `translate(${d.x}, ${y0 + d.row * rowHeight})`)
+            .attr("tabindex", 0)
+            .attr("role", "button")
+            .attr("aria-label", d => `${titleText}: ${d.info.label}`)
+            .on("click", (event: MouseEvent, d) => {
+                event.stopPropagation();
+                this.selectGroup(d.info, event.ctrlKey || event.metaKey || event.shiftKey);
+            })
+            .on("keydown", (event: KeyboardEvent, d) => {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    this.selectGroup(d.info, event.ctrlKey || event.metaKey || event.shiftKey);
+                } else if (event.key === "Escape") {
+                    this.clearSelection();
+                }
+            });
+        g.append("rect")
+            .attr("y", (rowHeight - swatch) / 2)
+            .attr("width", swatch)
+            .attr("height", swatch)
+            .attr("rx", 2)
+            .attr("fill", d => this.styledFill(SCENARIO_SWATCH, this.groupStyleFor(d.info.label), needed))
+            .attr("stroke", d => palette.isHighContrast ? palette.foreground.value
+                : (this.groupStyleFor(d.info.label).pattern === "outline" ? SCENARIO_SWATCH : null))
+            .attr("stroke-width", 1.5);
+        g.append("text")
+            .attr("x", swatch + 5)
+            .attr("y", rowHeight / 2)
+            .attr("dominant-baseline", "central")
+            .attr("fill", color)
+            .style("font-size", `${fontSize}px`)
+            .text(d => d.label)
+            .append("title").text(d => d.info.label);
+
+        return rows * rowHeight + 6;
+    }
+
+    private renderSeriesLegend(width: number, fontSize: number, color: string): number {
         const model = this.model;
         const rowHeight = Math.max(LEGEND_SWATCH, fontSize) + 8;
         const padX = 8;
@@ -684,7 +942,6 @@ export class Visual implements IVisual {
         const visible = items.filter(i => i.row < 3);
         const rows = visible.length ? visible[visible.length - 1].row + 1 : 0;
 
-        this.legendG.selectAll("*").remove();
         if (titleText) {
             this.legendG.append("text")
                 .attr("x", padX)
@@ -856,6 +1113,11 @@ export class Visual implements IVisual {
             .then(() => this.applySelectionStyles());
     }
 
+    private selectGroup(info: GroupInfo, multi: boolean): void {
+        if (!this.allowInteractions()) { return; }
+        this.selectionManager.select(info.selectionId, multi).then(() => this.applySelectionStyles());
+    }
+
     private clearSelection(): void {
         if (!this.allowInteractions()) { return; }
         this.selectionManager.clear().then(() => this.applySelectionStyles());
@@ -873,27 +1135,33 @@ export class Visual implements IVisual {
         }
         const selected = this.selectionManager.getSelectionIds() as ISelectionId[];
         const hasSelection = selected.length > 0;
-        const isSelected = (seg: Segment<ISelectionId>) =>
-            selected.some(id => id.equals(seg.selectionId) || id.equals(model.series[seg.seriesIndex].selectionId));
+        const isSelected = (d: LaidOutSegment) => {
+            const groupId = this.groupInfos.get(d.groupLabel)?.selectionId;
+            return selected.some(id => id.equals(d.segment.selectionId)
+                || id.equals(model.series[d.segment.seriesIndex].selectionId)
+                || (!!groupId && id.equals(groupId)));
+        };
 
         this.barsG.selectAll<SVGRectElement, LaidOutSegment>("rect.gsb-segment")
-            .attr("aria-selected", d => hasSelection && isSelected(d.segment) ? "true" : "false")
+            .attr("aria-selected", d => hasSelection && isSelected(d) ? "true" : "false")
             .style("fill-opacity", d => {
                 if (hasSelection) {
-                    return isSelected(d.segment) ? 1 : 0.35;
+                    return isSelected(d) ? 1 : 0.35;
                 }
                 return d.segment.highlighted ? 1 : 0.35;
             });
 
+        // Each legend dims only when something from that legend is selected.
+        const seriesSelected = (i: number) => selected.some(id => id.equals(model.series[i].selectionId));
+        const anySeries = model.series.some((_, i) => seriesSelected(i));
         this.legendG.selectAll<SVGGElement, { index: number }>("g.gsb-legend-item")
-            .attr("aria-pressed", d => hasSelection && selected.some(id => id.equals(model.series[d.index].selectionId))
-                ? "true" : "false")
-            .style("opacity", d => {
-                if (!hasSelection) {
-                    return 1;
-                }
-                const sid = model.series[d.index].selectionId;
-                return selected.some(id => id.equals(sid)) ? 1 : 0.5;
-            });
+            .attr("aria-pressed", d => seriesSelected(d.index) ? "true" : "false")
+            .style("opacity", d => !anySeries || seriesSelected(d.index) ? 1 : 0.5);
+
+        const groupSelected = (info: GroupInfo) => selected.some(id => id.equals(info.selectionId));
+        const anyGroup = Array.from(this.groupInfos.values()).some(groupSelected);
+        this.legendG.selectAll<SVGGElement, { info: GroupInfo }>("g.gsb-legend-group")
+            .attr("aria-pressed", d => groupSelected(d.info) ? "true" : "false")
+            .style("opacity", d => !anyGroup || groupSelected(d.info) ? 1 : 0.5);
     }
 }

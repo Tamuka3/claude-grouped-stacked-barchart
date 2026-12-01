@@ -50,5 +50,21 @@
     "SegmentLabelColor": "Couleur des étiquettes de segment",
     "TotalLabelColor": "Couleur des étiquettes de total",
     "Aria_Chart": "Graphique à barres groupées et empilées. Utilisez les flèches pour vous déplacer, Entrée ou Espace pour sélectionner, Échap pour effacer.",
-    "Aria_Legend": "Légende"
+    "Aria_Legend": "Légende",
+    "Card_GroupStyle": "Styles des scénarios",
+    "GroupStyle_Mode": "Style",
+    "GroupStyle_ShowLegend": "Afficher la légende des scénarios",
+    "GroupStyle_Both": "Nuances + motifs",
+    "GroupStyle_Shades": "Nuances seulement",
+    "GroupStyle_Patterns": "Motifs seulement",
+    "GroupStyle_Off": "Désactivé",
+    "GroupStyle_Pattern": "Motif",
+    "GroupStyle_Lighten": "Éclaircir (%)",
+    "Pattern_Auto": "Auto",
+    "Pattern_Solid": "Plein",
+    "Pattern_Diagonal": "Rayures diagonales",
+    "Pattern_Crosshatch": "Hachures croisées",
+    "Pattern_Dots": "Points",
+    "Pattern_Horizontal": "Lignes horizontales",
+    "Pattern_Outline": "Contour"
 }

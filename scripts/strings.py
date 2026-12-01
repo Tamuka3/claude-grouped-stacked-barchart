@@ -83,6 +83,19 @@ S = {
  "Shade_None": ("None", "Aucune"),
  "Shade_Lighter": ("Lighter", "Plus clair"),
  "Shade_Darker": ("Darker", "Plus foncé"),
+ "Font": ("Font", "Police"),
+ "ShowTitle": ("Title", "Titre"),
+ "Group_Options": ("Options", "Options"),
+ "Group_LegendTitle": ("Title", "Titre"),
+ "Group_LegendItems": ("Items", "Éléments"),
+ "Group_CategoryLabels": ("Category labels", "Étiquettes de catégorie"),
+ "Group_GroupLabels": ("Group labels", "Étiquettes de groupe"),
+ "Group_SegmentLabels": ("Segment labels", "Étiquettes de segment"),
+ "Group_BarTotals": ("Bar totals", "Totaux des barres"),
+ "BarSizing": ("Bar sizing", "Taille des barres"),
+ "BarSizing_Fit": ("Fit to visual", "Ajuster au visuel"),
+ "BarSizing_Fixed": ("Fixed size (scroll)", "Taille fixe (défilement)"),
+ "BarSize": ("Column width / bar height (px)", "Largeur de colonne / hauteur de barre (px)"),
 }
 LOCALES = ["en-US", "fr-FR"]
 root = os.path.join(os.path.dirname(__file__), "..", "stringResources")

@@ -66,6 +66,54 @@ export const patternItems: powerbi.IEnumMember[] = [
     { value: "outline", displayName: "Outline" }
 ];
 
+export const DEFAULT_FONT_FAMILY = "'Segoe UI', wf_segoe-ui_normal, helvetica, arial, sans-serif";
+
+export interface TextStyle {
+    family: string;
+    size: number;
+    bold: boolean;
+    italic: boolean;
+    underline: boolean;
+    color: string;
+}
+
+/**
+ * A Power BI font control (family, size, bold, italic, underline). With a prefix, property names
+ * become e.g. "totalFontSize"; without one they are "fontSize", "bold", ... as in capabilities.json.
+ */
+function fontControl(prefix: string, size: number, bold = false): formattingSettings.FontControl {
+    const n = (base: string) => prefix ? prefix + base[0].toUpperCase() + base.slice(1) : base;
+    return new formattingSettings.FontControl({
+        name: n("font"),
+        displayName: "Font", displayNameKey: "Font",
+        fontFamily: new formattingSettings.FontPicker({ name: n("fontFamily"), value: DEFAULT_FONT_FAMILY }),
+        fontSize: new formattingSettings.NumUpDown({ name: n("fontSize"), value: size }),
+        bold: new formattingSettings.ToggleSwitch({ name: n("bold"), value: bold }),
+        italic: new formattingSettings.ToggleSwitch({ name: n("italic"), value: false }),
+        underline: new formattingSettings.ToggleSwitch({ name: n("underline"), value: false })
+    });
+}
+
+function colorPicker(name: string, color: string, displayName = "Color", displayNameKey = "TextColor"): formattingSettings.ColorPicker {
+    return new formattingSettings.ColorPicker({ name, displayName, displayNameKey, value: { value: color } });
+}
+
+export function textStyle(font: formattingSettings.FontControl, color: formattingSettings.ColorPicker): TextStyle {
+    return {
+        family: font.fontFamily.value || DEFAULT_FONT_FAMILY,
+        size: Math.max(4, Number(font.fontSize.value) || 10),
+        bold: !!(font.bold && font.bold.value),
+        italic: !!(font.italic && font.italic.value),
+        underline: !!(font.underline && font.underline.value),
+        color: (color.value && color.value.value) || "#252423"
+    };
+}
+
+const barSizingItems: powerbi.IEnumMember[] = [
+    { value: "fit", displayName: "Fit to visual" },
+    { value: "fixed", displayName: "Fixed size (scroll)" }
+];
+
 class GeneralCard extends FormattingSettingsCard {
     orientation = new formattingSettings.ItemDropdown({
         name: "orientation",
@@ -126,13 +174,32 @@ class LayoutCard extends FormattingSettingsCard {
         }
     });
 
+    barSizing = new formattingSettings.ItemDropdown({
+        name: "barSizing",
+        displayName: "Bar sizing", displayNameKey: "BarSizing",
+        items: barSizingItems,
+        value: barSizingItems[0]
+    });
+
+    barSize = new formattingSettings.NumUpDown({
+        name: "barSize",
+        displayName: "Column width / bar height (px)", displayNameKey: "BarSize",
+        value: 24,
+        options: {
+            minValue: { type: powerbi.visuals.ValidatorType.Min, value: 2 },
+            maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 300 }
+        }
+    });
+
     name: string = "layout";
     displayName: string = "Spacing";
     displayNameKey: string = "Card_Layout";
-    slices: Array<FormattingSettingsSlice> = [this.categoryPadding, this.groupPadding, this.cornerRadius];
+    slices: Array<FormattingSettingsSlice> = [
+        this.barSizing, this.barSize, this.categoryPadding, this.groupPadding, this.cornerRadius
+    ];
 }
 
-class LegendCard extends FormattingSettingsCard {
+class LegendCard extends formattingSettings.CompositeCard {
     show = new formattingSettings.ToggleSwitch({ name: "show", displayName: "Show", displayNameKey: "Show", value: true });
 
     position = new formattingSettings.ItemDropdown({
@@ -142,35 +209,63 @@ class LegendCard extends FormattingSettingsCard {
         value: legendPositionItems[0]
     });
 
-    fontSize = new formattingSettings.NumUpDown({ name: "fontSize", displayName: "Text size", displayNameKey: "TextSize", value: 10 });
+    showTitle = new formattingSettings.ToggleSwitch({ name: "showTitle", displayName: "Title", displayNameKey: "ShowTitle", value: true });
+    titleFont = fontControl("title", 10, true);
+    titleColor = colorPicker("titleColor", "#605E5C");
 
-    color = new formattingSettings.ColorPicker({ name: "color", displayName: "Text color", displayNameKey: "TextColor", value: { value: "#605E5C" } });
+    font = fontControl("", 10);
+    color = colorPicker("color", "#605E5C");
+
+    options = new formattingSettings.Group({
+        name: "legendOptions", displayName: "Options", displayNameKey: "Group_Options",
+        slices: [this.position]
+    });
+    title = new formattingSettings.Group({
+        name: "legendTitle", displayName: "Title", displayNameKey: "Group_LegendTitle",
+        topLevelSlice: this.showTitle,
+        slices: [this.titleFont, this.titleColor]
+    });
+    items = new formattingSettings.Group({
+        name: "legendItems", displayName: "Items", displayNameKey: "Group_LegendItems",
+        slices: [this.font, this.color]
+    });
 
     topLevelSlice = this.show;
     name: string = "legend";
     displayName: string = "Legend";
     displayNameKey: string = "Card_Legend";
-    slices: Array<FormattingSettingsSlice> = [this.position, this.fontSize, this.color];
+    groups: Array<formattingSettings.Group> = [this.options, this.title, this.items];
 }
 
-class CategoryAxisCard extends FormattingSettingsCard {
+class CategoryAxisCard extends formattingSettings.CompositeCard {
     show = new formattingSettings.ToggleSwitch({ name: "show", displayName: "Show", displayNameKey: "Show", value: true });
+
+    font = fontControl("", 10, true);
+    color = colorPicker("color", "#605E5C");
 
     showGroupLabels = new formattingSettings.ToggleSwitch({
         name: "showGroupLabels",
         displayName: "Show group labels", displayNameKey: "ShowGroupLabels",
         value: true
     });
+    groupFont = fontControl("group", 9);
+    groupColor = colorPicker("groupColor", "#605E5C");
 
-    fontSize = new formattingSettings.NumUpDown({ name: "fontSize", displayName: "Text size", displayNameKey: "TextSize", value: 10 });
-
-    color = new formattingSettings.ColorPicker({ name: "color", displayName: "Text color", displayNameKey: "TextColor", value: { value: "#605E5C" } });
+    categoryLabels = new formattingSettings.Group({
+        name: "categoryLabels", displayName: "Category labels", displayNameKey: "Group_CategoryLabels",
+        slices: [this.font, this.color]
+    });
+    groupLabels = new formattingSettings.Group({
+        name: "groupLabels", displayName: "Group labels", displayNameKey: "Group_GroupLabels",
+        topLevelSlice: this.showGroupLabels,
+        slices: [this.groupFont, this.groupColor]
+    });
 
     topLevelSlice = this.show;
     name: string = "categoryAxis";
     displayName: string = "Category axis";
     displayNameKey: string = "Card_CategoryAxis";
-    slices: Array<FormattingSettingsSlice> = [this.showGroupLabels, this.fontSize, this.color];
+    groups: Array<formattingSettings.Group> = [this.categoryLabels, this.groupLabels];
 }
 
 class ValueAxisCard extends FormattingSettingsCard {
@@ -206,25 +301,34 @@ class ValueAxisCard extends FormattingSettingsCard {
     slices: Array<FormattingSettingsSlice> = [this.gridlines, this.displayUnits, this.decimals, this.fontSize, this.color];
 }
 
-class DataLabelsCard extends FormattingSettingsCard {
+class DataLabelsCard extends formattingSettings.CompositeCard {
     show = new formattingSettings.ToggleSwitch({ name: "show", displayName: "Show segment labels", displayNameKey: "ShowSegmentLabels", value: false });
+    font = fontControl("", 9);
+    color = colorPicker("color", "#FFFFFF", "Segment label color", "SegmentLabelColor");
 
     showTotals = new formattingSettings.ToggleSwitch({
         name: "showTotals",
         displayName: "Show bar totals", displayNameKey: "ShowTotals",
         value: false
     });
+    totalFont = fontControl("total", 9, true);
+    totalColor = colorPicker("totalColor", "#252423", "Total label color", "TotalLabelColor");
 
-    fontSize = new formattingSettings.NumUpDown({ name: "fontSize", displayName: "Text size", displayNameKey: "TextSize", value: 9 });
-
-    color = new formattingSettings.ColorPicker({ name: "color", displayName: "Segment label color", displayNameKey: "SegmentLabelColor", value: { value: "#FFFFFF" } });
-
-    totalColor = new formattingSettings.ColorPicker({ name: "totalColor", displayName: "Total label color", displayNameKey: "TotalLabelColor", value: { value: "#252423" } });
+    segments = new formattingSettings.Group({
+        name: "segmentLabels", displayName: "Segment labels", displayNameKey: "Group_SegmentLabels",
+        topLevelSlice: this.show,
+        slices: [this.font, this.color]
+    });
+    totals = new formattingSettings.Group({
+        name: "barTotals", displayName: "Bar totals", displayNameKey: "Group_BarTotals",
+        topLevelSlice: this.showTotals,
+        slices: [this.totalFont, this.totalColor]
+    });
 
     name: string = "dataLabels";
     displayName: string = "Data labels";
     displayNameKey: string = "Card_DataLabels";
-    slices: Array<FormattingSettingsSlice> = [this.show, this.showTotals, this.fontSize, this.color, this.totalColor];
+    groups: Array<formattingSettings.Group> = [this.segments, this.totals];
 }
 
 /**
@@ -264,6 +368,7 @@ const enumKeyMaps: [powerbi.IEnumMember[], { [value: string]: string }][] = [
         topLeft: "Position_TopLeft", topCenter: "Position_TopCenter", topRight: "Position_TopRight",
         bottomLeft: "Position_BottomLeft", bottomCenter: "Position_BottomCenter", bottomRight: "Position_BottomRight"
     }],
+    [barSizingItems, { fit: "BarSizing_Fit", fixed: "BarSizing_Fixed" }],
     [shadeDirectionItems, { auto: "Shade_Auto", none: "Shade_None", lighter: "Shade_Lighter", darker: "Shade_Darker" }],
     [displayUnitItems, { auto: "Units_Auto", none: "Units_None", thousands: "Units_Thousands", millions: "Units_Millions", billions: "Units_Billions" }],
     [groupStyleModeItems, { both: "GroupStyle_Both", shades: "GroupStyle_Shades", patterns: "GroupStyle_Patterns", off: "GroupStyle_Off" }],

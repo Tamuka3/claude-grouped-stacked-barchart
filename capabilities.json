@@ -155,6 +155,27 @@
                     "type": {
                         "numeric": true
                     }
+                },
+                "barSizing": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "fit",
+                                "displayName": "Fit to visual",
+                                "displayNameKey": "BarSizing_Fit"
+                            },
+                            {
+                                "value": "fixed",
+                                "displayName": "Fixed size (scroll)",
+                                "displayNameKey": "BarSizing_Fixed"
+                            }
+                        ]
+                    }
+                },
+                "barSize": {
+                    "type": {
+                        "numeric": true
+                    }
                 }
             }
         },
@@ -216,6 +237,71 @@
                             }
                         }
                     }
+                },
+                "fontFamily": {
+                    "type": {
+                        "formatting": {
+                            "fontFamily": true
+                        }
+                    }
+                },
+                "bold": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "italic": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "underline": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "titleFontFamily": {
+                    "type": {
+                        "formatting": {
+                            "fontFamily": true
+                        }
+                    }
+                },
+                "titleFontSize": {
+                    "type": {
+                        "formatting": {
+                            "fontSize": true
+                        }
+                    }
+                },
+                "titleBold": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "titleItalic": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "titleUnderline": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "titleColor": {
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "showTitle": {
+                    "type": {
+                        "bool": true
+                    }
                 }
             }
         },
@@ -239,6 +325,66 @@
                     }
                 },
                 "color": {
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "fontFamily": {
+                    "type": {
+                        "formatting": {
+                            "fontFamily": true
+                        }
+                    }
+                },
+                "bold": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "italic": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "underline": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "groupFontFamily": {
+                    "type": {
+                        "formatting": {
+                            "fontFamily": true
+                        }
+                    }
+                },
+                "groupFontSize": {
+                    "type": {
+                        "formatting": {
+                            "fontSize": true
+                        }
+                    }
+                },
+                "groupBold": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "groupItalic": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "groupUnderline": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "groupColor": {
                     "type": {
                         "fill": {
                             "solid": {
@@ -350,6 +496,57 @@
                                 "color": true
                             }
                         }
+                    }
+                },
+                "fontFamily": {
+                    "type": {
+                        "formatting": {
+                            "fontFamily": true
+                        }
+                    }
+                },
+                "bold": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "italic": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "underline": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "totalFontFamily": {
+                    "type": {
+                        "formatting": {
+                            "fontFamily": true
+                        }
+                    }
+                },
+                "totalFontSize": {
+                    "type": {
+                        "formatting": {
+                            "fontSize": true
+                        }
+                    }
+                },
+                "totalBold": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "totalItalic": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "totalUnderline": {
+                    "type": {
+                        "bool": true
                     }
                 }
             }

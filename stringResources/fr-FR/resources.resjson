@@ -79,5 +79,18 @@
     "Shade_Auto": "Auto",
     "Shade_None": "Aucune",
     "Shade_Lighter": "Plus clair",
-    "Shade_Darker": "Plus foncé"
+    "Shade_Darker": "Plus foncé",
+    "Font": "Police",
+    "ShowTitle": "Titre",
+    "Group_Options": "Options",
+    "Group_LegendTitle": "Titre",
+    "Group_LegendItems": "Éléments",
+    "Group_CategoryLabels": "Étiquettes de catégorie",
+    "Group_GroupLabels": "Étiquettes de groupe",
+    "Group_SegmentLabels": "Étiquettes de segment",
+    "Group_BarTotals": "Totaux des barres",
+    "BarSizing": "Taille des barres",
+    "BarSizing_Fit": "Ajuster au visuel",
+    "BarSizing_Fixed": "Taille fixe (défilement)",
+    "BarSize": "Largeur de colonne / hauteur de barre (px)"
 }

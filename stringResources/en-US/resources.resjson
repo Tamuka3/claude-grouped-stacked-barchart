@@ -79,5 +79,18 @@
     "Shade_Auto": "Auto",
     "Shade_None": "None",
     "Shade_Lighter": "Lighter",
-    "Shade_Darker": "Darker"
+    "Shade_Darker": "Darker",
+    "Font": "Font",
+    "ShowTitle": "Title",
+    "Group_Options": "Options",
+    "Group_LegendTitle": "Title",
+    "Group_LegendItems": "Items",
+    "Group_CategoryLabels": "Category labels",
+    "Group_GroupLabels": "Group labels",
+    "Group_SegmentLabels": "Segment labels",
+    "Group_BarTotals": "Bar totals",
+    "BarSizing": "Bar sizing",
+    "BarSizing_Fit": "Fit to visual",
+    "BarSizing_Fixed": "Fixed size (scroll)",
+    "BarSize": "Column width / bar height (px)"
 }

@@ -33,8 +33,11 @@ Every field is optional except **Values**. Leave *Group* empty for a plain stack
   pattern (stripes, crosshatch, dots, outline, with adjustable size) on top of the series colour, set
   automatically or per scenario, with its own legend row
 - Segment data labels (shown only when they fit) and bar totals
+- Font, size, colour, bold, italic and underline for segment labels, bar totals, category labels,
+  group labels, legend title and legend items
 - Legend at top or bottom, aligned left, centre or right, value axis display units (auto / K / M / bn) and decimals, gridlines
 - Spacing controls for categories and bars, bar corner radius
+- Bar sizing: fit every category into the visual, or set a fixed column width / bar height and scroll
 - Click / Ctrl+click selection on segments and legend, cross-filtering and cross-highlighting,
   right-click context menu, Power BI tooltips
 - High-contrast mode support and a landing page when no data is bound

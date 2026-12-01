@@ -59,11 +59,11 @@ Select the visual and open **Format visual** (the paintbrush icon).
 | **Chart type** | Orientation (vertical columns or horizontal bars); Stacked or 100% stacked |
 | **Series colors** | Colour for each stack value. The defaults follow the report theme. |
 | **Scenario styles** | How each **Group** value (e.g. Budget / Actual / Forecast) is set apart: shades + patterns, shades only, patterns only, or off. Under each scenario you can set its **pattern** (solid, diagonal stripes, crosshatch, dots, horizontal lines, outline), the **pattern size** in pixels, and a **shade**: lighter or darker by a percentage (for example 30% darker or 10% lighter). A second legend row shows each scenario's style. |
-| **Spacing** | Space between categories, space between bars, corner radius |
-| **Legend** | On or off; position top or bottom, aligned left, centre or right; text size and colour |
-| **Category axis** | On or off, group labels under the bars, text size and colour |
+| **Spacing** | **Bar sizing**: *Fit to visual* squeezes every axis category in; *Fixed size (scroll)* keeps each column width / bar height at the pixel size you set and scrolls (sideways for columns, up and down for bars) when they don't all fit. Also space between categories and bars, and corner radius |
+| **Legend** | On or off; position top or bottom, aligned left, centre or right. **Title** and **Items** each have their own font, size, colour, bold, italic and underline |
+| **Category axis** | On or off. **Category labels** and **Group labels** each have their own font, size, colour, bold, italic and underline; group labels can be turned off |
 | **Value axis** | On or off, gridlines, display units (K / M / bn), decimal places, text |
-| **Data labels** | Segment labels (shown only where they fit), bar totals, colours, text size |
+| **Data labels** | **Segment labels** (shown only where they fit) and **Bar totals**, each with its own on/off switch, font, size, colour, bold, italic and underline |
 
 ## 5. Interact with it
 
@@ -93,7 +93,7 @@ The visual follows the language set in Power BI. It is available in English and 
 | Problem | Fix |
 | ------- | --- |
 | The chart only shows a help message | Add a measure to **Values**. |
-| Bars are too thin or labels are cut off with "…" | Make the visual larger, turn on horizontal orientation, or reduce **Spacing**. |
+| Bars are too thin or labels are cut off with "…" | Set **Spacing → Bar sizing** to *Fixed size (scroll)*, make the visual larger, or turn on horizontal orientation. |
 | Data labels are missing on some segments | Labels hide when they don't fit. Make the visual larger or the text smaller. |
 | The legend is cut off with many series | The legend shows up to three rows. Move it to the bottom or make the visual wider. |
 | "Can't display this visual" in the Service | Your tenant may block custom visuals that aren't certified. Ask your Power BI admin. |

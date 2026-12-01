@@ -74,3 +74,29 @@ svg.gsb-chart {
         stroke-width: 2px;
     }
 }
+
+/* Scroll panel for the plot. It only scrolls when bars have a fixed size and don't fit. */
+.gsb-scroll {
+    position: absolute;
+    overflow: hidden;
+    scrollbar-width: thin;
+
+    svg.gsb-inner {
+        display: block;
+        overflow: visible;
+    }
+
+    &::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        background: rgba(96, 94, 92, 0.45);
+        border-radius: 4px;
+    }
+
+    &::-webkit-scrollbar-track {
+        background: transparent;
+    }
+}

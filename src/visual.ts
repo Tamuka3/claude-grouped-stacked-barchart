@@ -20,7 +20,8 @@ import DataViewCategoryColumn = powerbi.DataViewCategoryColumn;
 import DataViewValueColumnGroup = powerbi.DataViewValueColumnGroup;
 
 import {
-    legendPlacement, localizeEnumItems, patternItems, shadeDirectionItems, VisualFormattingSettingsModel
+    legendPlacement, localizeEnumItems, patternItems, shadeDirectionItems, textStyle, TextStyle,
+    VisualFormattingSettingsModel
 } from "./settings";
 import {
     applyShade, GroupStyle, GroupStyleMode, GroupStyleOverride, lighten, MAX_PATTERN_SIZE, MIN_PATTERN_SIZE,
@@ -61,21 +62,37 @@ const SCENARIO_SWATCH = "#8A8886";
 const FONT_FAMILY = "\"Segoe UI\", wf_segoe-ui_normal, helvetica, arial, sans-serif";
 const LEGEND_SWATCH = 10;
 
+/** Space kept for the scrollbar when bars have a fixed size and don't fit. */
+const SCROLLBAR = 10;
+
+type FontSpec = number | TextStyle;
+
+function cssFont(font: FontSpec): string {
+    if (typeof font === "number") {
+        return `${font}px ${FONT_FAMILY}`;
+    }
+    return `${font.italic ? "italic " : ""}${font.bold ? "bold " : ""}${font.size}px ${font.family}`;
+}
+
+function fontSize(font: FontSpec): number {
+    return typeof font === "number" ? font : font.size;
+}
+
 let measureCanvas: HTMLCanvasElement | null = null;
-function measureText(text: string, fontSize: number): number {
+function measureText(text: string, font: FontSpec): number {
     if (!measureCanvas) {
         measureCanvas = document.createElement("canvas");
     }
     const ctx = measureCanvas.getContext("2d");
-    ctx.font = `${fontSize}px ${FONT_FAMILY}`;
+    ctx.font = cssFont(font);
     return ctx.measureText(text).width;
 }
 
-function truncate(text: string, maxWidth: number, fontSize: number): string {
+function truncate(text: string, maxWidth: number, font: FontSpec): string {
     if (maxWidth <= 0) {
         return "";
     }
-    if (measureText(text, fontSize) <= maxWidth) {
+    if (measureText(text, font) <= maxWidth) {
         return text;
     }
     const ellipsis = "…";
@@ -83,13 +100,24 @@ function truncate(text: string, maxWidth: number, fontSize: number): string {
     let hi = text.length;
     while (lo < hi) {
         const mid = Math.ceil((lo + hi) / 2);
-        if (measureText(text.slice(0, mid) + ellipsis, fontSize) <= maxWidth) {
+        if (measureText(text.slice(0, mid) + ellipsis, font) <= maxWidth) {
             lo = mid;
         } else {
             hi = mid - 1;
         }
     }
     return lo === 0 ? "" : text.slice(0, lo) + ellipsis;
+}
+
+/** Applies a text style (font, size, weight, slant, underline, colour) to a d3 text selection. */
+function styleText<S extends Selection<any, any, any, any>>(sel: S, ts: TextStyle, color?: string | ((d: any) => string)): S {
+    sel.style("font-family", ts.family)
+        .style("font-size", `${ts.size}px`)
+        .style("font-weight", ts.bold ? "bold" : "normal")
+        .style("font-style", ts.italic ? "italic" : "normal")
+        .style("text-decoration", ts.underline ? "underline" : "none")
+        .attr("fill", color !== undefined ? color : ts.color);
+    return sel;
 }
 
 export class Visual implements IVisual {
@@ -107,6 +135,9 @@ export class Visual implements IVisual {
 
     private root: HTMLElement;
     private svg: SvgSel<SVGSVGElement>;
+    /** Scrollable panel holding the plot (bars, labels, category axis) when bars have a fixed size. */
+    private scroller: Selection<HTMLDivElement, unknown, null, undefined>;
+    private innerSvg: SvgSel<SVGSVGElement>;
     private legendG: SvgSel;
     private plotG: SvgSel;
     private gridG: SvgSel;
@@ -135,6 +166,10 @@ export class Visual implements IVisual {
         localizeEnumItems(this.localization);
         this.formattingSettingsService = new FormattingSettingsService(this.localization);
         this.root = options.element;
+        // The scroll panel and landing page are absolutely positioned inside the visual's element.
+        if (window.getComputedStyle(this.root).position === "static") {
+            this.root.style.position = "relative";
+        }
 
         this.svg = select(this.root).append("svg").classed("gsb-chart", true)
             .attr("role", "group")
@@ -143,9 +178,12 @@ export class Visual implements IVisual {
         this.legendG = this.svg.append("g").classed("gsb-legend", true)
             .attr("role", "group")
             .attr("aria-label", this.t("Aria_Legend", "Legend"));
-        this.plotG = this.svg.append("g").classed("gsb-plot", true);
+        // The value axis stays fixed; everything that runs along the category axis lives in the scroller.
+        this.valueAxisG = this.svg.append("g").classed("gsb-value-axis", true);
+        this.scroller = select(this.root).append("div").classed("gsb-scroll", true);
+        this.innerSvg = this.scroller.append("svg").classed("gsb-chart gsb-inner", true);
+        this.plotG = this.innerSvg.append("g").classed("gsb-plot", true);
         this.gridG = this.plotG.append("g").classed("gsb-grid", true);
-        this.valueAxisG = this.plotG.append("g").classed("gsb-value-axis", true);
         this.barsG = this.plotG.append("g").classed("gsb-bars", true);
         this.labelsG = this.plotG.append("g").classed("gsb-labels", true);
         this.categoryAxisG = this.plotG.append("g").classed("gsb-category-axis", true);
@@ -167,17 +205,21 @@ export class Visual implements IVisual {
         });
 
         // Clicking empty space clears selection.
-        this.svg.on("click", (event: MouseEvent) => {
-            if (event.target === this.svg.node()) {
-                this.clearSelection();
-            }
-        });
-        this.svg.on("contextmenu", (event: MouseEvent) => {
-            if (event.target === this.svg.node()) {
-                this.selectionManager.showContextMenu({} as ISelectionId, { x: event.clientX, y: event.clientY });
-                event.preventDefault();
-            }
-        });
+        const isBackground = (target: EventTarget | null) =>
+            target === this.svg.node() || target === this.innerSvg.node() || target === this.scroller.node();
+        for (const el of [this.svg as Selection<Element, unknown, null, undefined>, this.scroller as Selection<Element, unknown, null, undefined>]) {
+            el.on("click", (event: MouseEvent) => {
+                if (isBackground(event.target)) {
+                    this.clearSelection();
+                }
+            });
+            el.on("contextmenu", (event: MouseEvent) => {
+                if (isBackground(event.target)) {
+                    this.selectionManager.showContextMenu({} as ISelectionId, { x: event.clientX, y: event.clientY });
+                    event.preventDefault();
+                }
+            });
+        }
 
         this.selectionManager.registerOnSelectCallback(() => this.applySelectionStyles());
     }
@@ -196,6 +238,7 @@ export class Visual implements IVisual {
                 const legacy = legendPlacement(this.legendPositionValue());
                 legend.value = legend.items.find(i => i.value === (legacy.atTop ? "topLeft" : "bottomLeft"));
             }
+            this.formattingSettings.layout.barSize.visible = this.isFixedBarSize();
             const mode = this.formattingSettings.general.stackMode.value.value as StackMode;
             this.model = dataView ? this.buildModelFromDataView(dataView, mode) : null;
 
@@ -206,6 +249,7 @@ export class Visual implements IVisual {
             const hasData = !!this.model && this.model.categories.some(c => c.bars.length > 0);
             this.landing.style("display", hasData ? null : "flex");
             this.svg.style("display", hasData ? null : "none");
+            this.scroller.style("display", hasData ? null : "none");
 
             if (hasData) {
                 this.render(width, height);
@@ -478,15 +522,24 @@ export class Visual implements IVisual {
         const horizontal = s.general.orientation.value.value === "horizontal";
         const percent = model.mode === "percent";
 
+        // ---- text styles (high contrast forces the foreground colour)
+        const st = (ts: TextStyle): TextStyle => fg ? { ...ts, color: fg } : ts;
+        const legendTitleStyle = st(textStyle(s.legend.titleFont, s.legend.titleColor));
+        const legendItemStyle = st(textStyle(s.legend.font, s.legend.color));
+        const segStyle = st(textStyle(s.dataLabels.font, s.dataLabels.color));
+        const totalStyle = st(textStyle(s.dataLabels.totalFont, s.dataLabels.totalColor));
+        const catStyle = st(textStyle(s.categoryAxis.font, s.categoryAxis.color));
+        const grpStyle = st(textStyle(s.categoryAxis.groupFont, s.categoryAxis.groupColor));
+
         // ---- legend
         const needed = new Map<string, PatternDef>();
         const showSeriesLegend = model.series.length > 0 && (model.hasStacks || model.series.length > 1);
         const showGroupLegend = model.hasGroups && this.groupStyleMode !== "off" && s.groupStyle.showLegend.value;
         const legendShow = s.legend.show.value && (showSeriesLegend || showGroupLegend);
-        const legendFs = s.legend.fontSize.value;
         const placement = legendPlacement(this.legendPositionValue());
         const legendHeight = legendShow
-            ? this.renderLegend(width, legendFs, fg || s.legend.color.value.value, showSeriesLegend, showGroupLegend, needed, placement.align)
+            ? this.renderLegend(width, legendTitleStyle, legendItemStyle, s.legend.showTitle.value,
+                showSeriesLegend, showGroupLegend, needed, placement.align)
             : 0;
         const legendAtTop = placement.atTop;
         this.legendG.attr("transform", `translate(0, ${legendAtTop ? 0 : height - legendHeight})`);
@@ -508,12 +561,12 @@ export class Visual implements IVisual {
             : [model.minValue, model.maxValue === model.minValue ? model.minValue + 1 : model.maxValue];
 
         // ---- margins
-        const caFs = s.categoryAxis.fontSize.value;
         const showCatAxis = s.categoryAxis.show.value;
         const showGroupLabels = showCatAxis && s.categoryAxis.showGroupLabels.value && model.hasGroups;
         const showValueAxis = s.valueAxis.show.value;
-        const totalsFs = s.dataLabels.fontSize.value;
         const showTotals = s.dataLabels.showTotals.value;
+        const catRow = catStyle.size + 8;
+        const grpRow = showGroupLabels ? grpStyle.size + 6 : 0;
 
         const margin: Margins = { top: 8, right: 12, bottom: 8, left: 8 };
         if (legendAtTop) { margin.top += legendHeight; } else { margin.bottom += legendHeight; }
@@ -527,10 +580,10 @@ export class Visual implements IVisual {
         let categoryColWidth = 0;
         if (horizontal) {
             if (showCatAxis) {
-                const maxCat = model.categories.reduce((m, c) => Math.max(m, measureText(c.label, caFs)), 0);
+                const maxCat = model.categories.reduce((m, c) => Math.max(m, measureText(c.label, catStyle)), 0);
                 categoryColWidth = Math.min(maxCat, width * 0.25);
                 if (showGroupLabels) {
-                    const maxGrp = model.groups.reduce((m, g) => Math.max(m, measureText(g, caFs - 1)), 0);
+                    const maxGrp = model.groups.reduce((m, g) => Math.max(m, measureText(g, grpStyle)), 0);
                     groupColWidth = Math.min(maxGrp, width * 0.2) + 8;
                 }
                 margin.left += categoryColWidth + groupColWidth + 8;
@@ -540,38 +593,83 @@ export class Visual implements IVisual {
                 margin.right += maxTickWidth / 2;
             }
             if (showTotals) {
-                margin.right += probeTicks.reduce((m, t) => Math.max(m, measureText(t, totalsFs)), 0) + 6;
+                margin.right += probeTicks.reduce((m, t) => Math.max(m, measureText(t, totalStyle)), 0) + 6;
             }
         } else {
             if (showValueAxis) {
                 margin.left += maxTickWidth + 8;
             }
             if (showCatAxis) {
-                margin.bottom += caFs + 8 + (showGroupLabels ? caFs + 6 : 0);
+                margin.bottom += catRow + grpRow;
             }
             if (showTotals) {
-                margin.top += totalsFs + 4;
+                margin.top += totalStyle.size + 4;
             }
         }
 
-        const plotW = Math.max(10, width - margin.left - margin.right);
-        const plotH = Math.max(10, height - margin.top - margin.bottom);
-        this.plotG.attr("transform", `translate(${margin.left}, ${margin.top})`);
+        let plotW = Math.max(10, width - margin.left - margin.right);
+        let plotH = Math.max(10, height - margin.top - margin.bottom);
+
+        // ---- bar sizing: fit everything, or fixed bar size with scrolling along the category axis
+        const catPad = Math.min(0.8, s.layout.categoryPadding.value / 100);
+        const catOuter = Math.min(0.4, s.layout.categoryPadding.value / 200);
+        const grpPad = Math.min(0.8, s.layout.groupPadding.value / 100);
+        const available = horizontal ? plotH : plotW;
+        let bandLength = available;
+        let scrolling = false;
+        if (this.isFixedBarSize()) {
+            // Invert d3's band-scale maths so each bar is exactly barSize pixels thick.
+            const barSize = Math.max(2, Number(s.layout.barSize.value) || 24);
+            const m = Math.max(1, model.groups.length);
+            const n = Math.max(1, model.categories.length);
+            const groupLen = barSize * Math.max(1, m - grpPad) / (1 - grpPad);
+            bandLength = groupLen * Math.max(1, n - catPad + 2 * catOuter) / (1 - catPad);
+            if (bandLength > available + 0.5) {
+                scrolling = true;
+                if (horizontal) { plotW = Math.max(10, plotW - SCROLLBAR); } else { plotH = Math.max(10, plotH - SCROLLBAR); }
+            }
+        }
+        const gridExtent = Math.max(bandLength, available);
+
+        // ---- place the scroll panel (plot + category axis) and the fixed value axis
+        const legendTop = legendAtTop ? legendHeight : 0;
+        if (horizontal) {
+            this.scroller
+                .style("left", "0px").style("top", `${margin.top}px`)
+                .style("width", `${width}px`).style("height", `${plotH}px`)
+                .style("overflow-x", "hidden").style("overflow-y", scrolling ? "auto" : "hidden");
+            this.innerSvg
+                .attr("width", width - (scrolling ? SCROLLBAR : 0))
+                .attr("height", Math.max(plotH, bandLength));
+            this.plotG.attr("transform", `translate(${margin.left}, 0)`);
+            this.valueAxisG.attr("transform", `translate(${margin.left}, ${margin.top + plotH})`);
+        } else {
+            const panelH = height - legendHeight;
+            this.scroller
+                .style("left", `${margin.left}px`).style("top", `${legendTop}px`)
+                .style("width", `${Math.max(0, width - margin.left)}px`).style("height", `${panelH}px`)
+                .style("overflow-y", "hidden").style("overflow-x", scrolling ? "auto" : "hidden");
+            this.innerSvg
+                .attr("width", Math.max(width - margin.left, bandLength + margin.right))
+                .attr("height", Math.max(0, panelH - (scrolling ? SCROLLBAR : 0)));
+            this.plotG.attr("transform", `translate(0, ${margin.top - legendTop})`);
+            this.valueAxisG.attr("transform", `translate(${margin.left}, ${margin.top})`);
+        }
+        this.scroller.classed("gsb-scrolling", scrolling);
 
         // ---- scales
-        const bandLength = horizontal ? plotH : plotW;
         const valueLength = horizontal ? plotW : plotH;
 
         const categoryScale: ScaleBand<string> = scaleBand<string>()
             .domain(model.categories.map(c => c.key))
             .range([0, bandLength])
-            .paddingInner(Math.min(0.8, s.layout.categoryPadding.value / 100))
-            .paddingOuter(Math.min(0.4, s.layout.categoryPadding.value / 200));
+            .paddingInner(catPad)
+            .paddingOuter(catOuter);
 
         const groupScale: ScaleBand<string> = scaleBand<string>()
             .domain(model.groups)
             .range([0, categoryScale.bandwidth()])
-            .paddingInner(Math.min(0.8, s.layout.groupPadding.value / 100));
+            .paddingInner(grpPad);
 
         const valueScale: ScaleLinear<number, number> = scaleLinear()
             .domain(valueDomain)
@@ -590,9 +688,9 @@ export class Visual implements IVisual {
                 .join("line")
                 .attr("class", d => d === 0 ? "gsb-zero" : null)
                 .attr("x1", d => horizontal ? valueScale(d) : 0)
-                .attr("x2", d => horizontal ? valueScale(d) : plotW)
+                .attr("x2", d => horizontal ? valueScale(d) : gridExtent)
                 .attr("y1", d => horizontal ? 0 : valueScale(d))
-                .attr("y2", d => horizontal ? plotH : valueScale(d))
+                .attr("y2", d => horizontal ? gridExtent : valueScale(d))
                 .attr("stroke", hc ? fg : "#E1DFDD")
                 .attr("stroke-width", 1)
                 .attr("shape-rendering", "crispEdges");
@@ -604,9 +702,7 @@ export class Visual implements IVisual {
                 .tickFormat(d => fmtAxis(Number(d)))
                 .tickSize(0)
                 .tickPadding(6);
-            this.valueAxisG
-                .attr("transform", horizontal ? `translate(0, ${plotH})` : null)
-                .call(axis);
+            this.valueAxisG.call(axis);
             this.valueAxisG.select(".domain").remove();
             this.valueAxisG.selectAll("text")
                 .attr("fill", axisColor)
@@ -617,9 +713,9 @@ export class Visual implements IVisual {
         // ---- zero baseline
         this.gridG.append("line")
             .attr("x1", horizontal ? valueScale(0) : 0)
-            .attr("x2", horizontal ? valueScale(0) : plotW)
+            .attr("x2", horizontal ? valueScale(0) : gridExtent)
             .attr("y1", horizontal ? 0 : valueScale(0))
-            .attr("y2", horizontal ? plotH : valueScale(0))
+            .attr("y2", horizontal ? gridExtent : valueScale(0))
             .attr("stroke", hc ? fg : "#A19F9D")
             .attr("stroke-width", 1)
             .attr("shape-rendering", "crispEdges");
@@ -661,8 +757,8 @@ export class Visual implements IVisual {
                 const totalText = fmtLabel(bar.total);
                 // Skip totals that would collide with the neighbouring bar's total.
                 const totalFits = horizontal
-                    ? totalsFs <= groupScale.step()
-                    : measureText(totalText, totalsFs) <= groupScale.step();
+                    ? totalStyle.size <= groupScale.step()
+                    : measureText(totalText, totalStyle) <= groupScale.step();
                 if (showTotals && totalFits && bar.segments.length > 0) {
                     const text = totalText;
                     const negative = bar.total < 0 && bar.positiveExtent === 0;
@@ -744,111 +840,104 @@ export class Visual implements IVisual {
 
         // ---- data labels
         this.labelsG.selectAll("*").remove();
-        const dlFs = s.dataLabels.fontSize.value;
         if (s.dataLabels.show.value) {
             const segmentLabels = laid
                 .map(d => {
                     const text = percent ? formatPercent(d.segment.displayValue, decimals) : fmtLabel(d.segment.value);
-                    const fits = measureText(text, dlFs) + 4 <= d.width && dlFs + 2 <= d.height;
+                    const fits = measureText(text, segStyle) + 4 <= d.width && segStyle.size + 2 <= d.height;
                     return fits ? { d, text } : null;
                 })
                 .filter(x => x !== null);
-            this.labelsG.selectAll("text.gsb-seg-label")
-                .data(segmentLabels)
-                .join("text")
-                .classed("gsb-seg-label", true)
-                .attr("x", l => l.d.x + l.d.width / 2)
-                .attr("y", l => l.d.y + l.d.height / 2)
-                .attr("text-anchor", "middle")
-                .attr("dominant-baseline", "central")
-                .attr("fill", l => {
-                    const labelColor = fg || s.dataLabels.color.value.value;
+            styleText(
+                this.labelsG.selectAll("text.gsb-seg-label")
+                    .data(segmentLabels)
+                    .join("text")
+                    .classed("gsb-seg-label", true)
+                    .attr("x", l => l.d.x + l.d.width / 2)
+                    .attr("y", l => l.d.y + l.d.height / 2)
+                    .attr("text-anchor", "middle")
+                    .attr("dominant-baseline", "central")
+                    .text(l => l.text),
+                segStyle,
+                (l: { d: LaidOutSegment }) => {
                     // White labels disappear on light or outlined scenario fills, so darken them there.
                     const style = this.groupStyleFor(l.d.groupLabel);
                     const light = style.pattern === "outline" || style.shade >= 45;
-                    return !fg && light && /^#?f{3}(f{3})?$/i.test(labelColor) ? "#252423" : labelColor;
-                })
-                .style("font-size", `${dlFs}px`)
-                .text(l => l.text);
+                    return !fg && light && /^#?f{3}(f{3})?$/i.test(segStyle.color) ? "#252423" : segStyle.color;
+                });
         }
         if (showTotals) {
-            this.labelsG.selectAll("text.gsb-total")
-                .data(totals)
-                .join("text")
-                .classed("gsb-total", true)
-                .attr("x", t => t.x)
-                .attr("y", t => t.y)
-                .attr("text-anchor", t => t.anchor)
-                .attr("dominant-baseline", t => t.baseline)
-                .attr("fill", fg || s.dataLabels.totalColor.value.value)
-                .style("font-size", `${totalsFs}px`)
-                .style("font-weight", "600")
-                .text(t => t.text);
+            styleText(
+                this.labelsG.selectAll("text.gsb-total")
+                    .data(totals)
+                    .join("text")
+                    .classed("gsb-total", true)
+                    .attr("x", t => t.x)
+                    .attr("y", t => t.y)
+                    .attr("text-anchor", t => t.anchor)
+                    .attr("dominant-baseline", t => t.baseline)
+                    .text(t => t.text),
+                totalStyle);
         }
 
         // ---- category axis (two-level: group labels + category labels)
         this.categoryAxisG.selectAll("*").remove();
         if (showCatAxis) {
-            const catColor = fg || s.categoryAxis.color.value.value;
-            const grpFs = Math.max(6, caFs - 1);
             const ca = this.categoryAxisG;
 
             if (horizontal) {
                 ca.attr("transform", null);
-                ca.selectAll("text.gsb-group-label")
-                    .data(groupLabels)
-                    .join("text")
-                    .classed("gsb-group-label", true)
-                    .attr("x", -6)
-                    .attr("y", g => g.pos + g.size / 2)
-                    .attr("text-anchor", "end")
-                    .attr("dominant-baseline", "central")
-                    .attr("fill", catColor)
-                    .style("font-size", `${grpFs}px`)
-                    .text(g => g.size >= grpFs * 0.8 ? truncate(g.text, groupColWidth - 8, grpFs) : "");
+                styleText(
+                    ca.selectAll("text.gsb-group-label")
+                        .data(groupLabels)
+                        .join("text")
+                        .classed("gsb-group-label", true)
+                        .attr("x", -6)
+                        .attr("y", g => g.pos + g.size / 2)
+                        .attr("text-anchor", "end")
+                        .attr("dominant-baseline", "central")
+                        .text(g => g.size >= grpStyle.size * 0.8 ? truncate(g.text, groupColWidth - 8, grpStyle) : ""),
+                    grpStyle);
 
-                ca.selectAll("text.gsb-category-label")
-                    .data(model.categories)
-                    .join("text")
-                    .classed("gsb-category-label", true)
-                    .attr("x", -6 - groupColWidth - (showGroupLabels ? 4 : 0))
-                    .attr("y", c => categoryScale(c.key) + categoryScale.bandwidth() / 2)
-                    .attr("text-anchor", "end")
-                    .attr("dominant-baseline", "central")
-                    .attr("fill", catColor)
-                    .style("font-size", `${caFs}px`)
-                    .style("font-weight", showGroupLabels ? "600" : null)
-                    .text(c => truncate(c.label, categoryColWidth, caFs))
+                styleText(
+                    ca.selectAll("text.gsb-category-label")
+                        .data(model.categories)
+                        .join("text")
+                        .classed("gsb-category-label", true)
+                        .attr("x", -6 - groupColWidth - (showGroupLabels ? 4 : 0))
+                        .attr("y", c => categoryScale(c.key) + categoryScale.bandwidth() / 2)
+                        .attr("text-anchor", "end")
+                        .attr("dominant-baseline", "central")
+                        .text(c => truncate(c.label, categoryColWidth, catStyle)),
+                    catStyle)
                     .append("title").text(c => c.label);
             } else {
-                const groupRow = showGroupLabels ? grpFs + 6 : 0;
                 ca.attr("transform", `translate(0, ${plotH})`);
 
-                ca.selectAll("text.gsb-group-label")
-                    .data(groupLabels)
-                    .join("text")
-                    .classed("gsb-group-label", true)
-                    .attr("x", g => g.pos + g.size / 2)
-                    .attr("y", 4)
-                    .attr("text-anchor", "middle")
-                    .attr("dominant-baseline", "hanging")
-                    .attr("fill", catColor)
-                    .style("font-size", `${grpFs}px`)
-                    .text(g => truncate(g.text, g.size + groupScale.step() * groupScale.paddingInner(), grpFs))
+                styleText(
+                    ca.selectAll("text.gsb-group-label")
+                        .data(groupLabels)
+                        .join("text")
+                        .classed("gsb-group-label", true)
+                        .attr("x", g => g.pos + g.size / 2)
+                        .attr("y", 4)
+                        .attr("text-anchor", "middle")
+                        .attr("dominant-baseline", "hanging")
+                        .text(g => truncate(g.text, g.size + groupScale.step() * groupScale.paddingInner(), grpStyle)),
+                    grpStyle)
                     .append("title").text(g => g.text);
 
-                ca.selectAll("text.gsb-category-label")
-                    .data(model.categories)
-                    .join("text")
-                    .classed("gsb-category-label", true)
-                    .attr("x", c => categoryScale(c.key) + categoryScale.bandwidth() / 2)
-                    .attr("y", 4 + groupRow)
-                    .attr("text-anchor", "middle")
-                    .attr("dominant-baseline", "hanging")
-                    .attr("fill", catColor)
-                    .style("font-size", `${caFs}px`)
-                    .style("font-weight", showGroupLabels ? "600" : null)
-                    .text(c => truncate(c.label, categoryScale.step(), caFs))
+                styleText(
+                    ca.selectAll("text.gsb-category-label")
+                        .data(model.categories)
+                        .join("text")
+                        .classed("gsb-category-label", true)
+                        .attr("x", c => categoryScale(c.key) + categoryScale.bandwidth() / 2)
+                        .attr("y", 4 + grpRow)
+                        .attr("text-anchor", "middle")
+                        .attr("dominant-baseline", "hanging")
+                        .text(c => truncate(c.label, categoryScale.step(), catStyle)),
+                    catStyle)
                     .append("title").text(c => c.label);
             }
 
@@ -859,7 +948,7 @@ export class Visual implements IVisual {
                 const seps = model.categories.slice(1).map(c => categoryScale(c.key) - gap / 2);
                 const extent = horizontal
                     ? { a: -(groupColWidth + categoryColWidth + 12), b: 0 }
-                    : { a: 0, b: caFs + 8 + (showGroupLabels ? grpFs + 6 : 0) };
+                    : { a: 0, b: catRow + grpRow };
                 ca.selectAll("line.gsb-sep")
                     .data(seps)
                     .join("line")
@@ -876,8 +965,13 @@ export class Visual implements IVisual {
         this.applySelectionStyles();
     }
 
+    private isFixedBarSize(): boolean {
+        const item = this.formattingSettings.layout.barSizing.value;
+        return !!item && item.value === "fixed";
+    }
+
     private renderLegend(
-        width: number, fontSize: number, color: string,
+        width: number, titleStyle: TextStyle, itemStyle: TextStyle, showTitle: boolean,
         showSeries: boolean, showGroups: boolean, needed: Map<string, PatternDef>,
         align: "left" | "center" | "right"
     ): number {
@@ -886,12 +980,12 @@ export class Visual implements IVisual {
         const parts: SvgSel[] = [];
         if (showSeries) {
             const part = this.legendG.append("g");
-            height = this.renderSeriesLegend(part, width, fontSize, color);
+            height = this.renderSeriesLegend(part, width, titleStyle, itemStyle, showTitle);
             parts.push(part);
         }
         if (showGroups) {
             const part = this.legendG.append("g");
-            height += this.renderGroupLegend(part, width, fontSize, color, height, needed);
+            height += this.renderGroupLegend(part, width, titleStyle, itemStyle, showTitle, height, needed);
             parts.push(part);
         }
         // Items are laid out from the left; shift each legend block for centre / right placement.
@@ -909,20 +1003,21 @@ export class Visual implements IVisual {
 
     /** Second legend row: one neutral swatch per scenario, drawn in that scenario's style. */
     private renderGroupLegend(
-        container: SvgSel, width: number, fontSize: number, color: string, top: number, needed: Map<string, PatternDef>
+        container: SvgSel, width: number, titleStyle: TextStyle, itemStyle: TextStyle, showTitle: boolean,
+        top: number, needed: Map<string, PatternDef>
     ): number {
-        const rowHeight = Math.max(LEGEND_SWATCH, fontSize) + 8;
+        const rowHeight = Math.max(LEGEND_SWATCH + 4, itemStyle.size, showTitle ? titleStyle.size : 0) + 8;
         const padX = 8;
         const gap = 16;
         const swatch = LEGEND_SWATCH + 4;
-        const titleText = this.groupDisplayName;
-        const titleWidth = measureText(titleText, fontSize) + 10;
+        const titleText = showTitle ? this.groupDisplayName : "";
+        const titleWidth = titleText ? measureText(titleText, titleStyle) + 10 : 0;
         const items: { info: GroupInfo; x: number; row: number; label: string }[] = [];
         let x = padX + titleWidth;
         let row = 0;
         this.groupInfos.forEach(info => {
-            const label = truncate(info.label, Math.max(40, width / 3), fontSize);
-            const w = swatch + 5 + measureText(label, fontSize);
+            const label = truncate(info.label, Math.max(40, width / 3), itemStyle);
+            const w = swatch + 5 + measureText(label, itemStyle);
             if (x + w > width - padX && x > padX + titleWidth) {
                 row += 1;
                 x = padX + titleWidth;
@@ -934,14 +1029,14 @@ export class Visual implements IVisual {
         const rows = visible.length ? visible[visible.length - 1].row + 1 : 0;
         const y0 = top + 4;
 
-        container.append("text")
-            .attr("x", padX)
-            .attr("y", y0 + rowHeight / 2)
-            .attr("dominant-baseline", "central")
-            .attr("fill", color)
-            .style("font-size", `${fontSize}px`)
-            .style("font-weight", "600")
-            .text(titleText);
+        if (titleText) {
+            styleText(container.append("text")
+                .classed("gsb-legend-title", true)
+                .attr("x", padX)
+                .attr("y", y0 + rowHeight / 2)
+                .attr("dominant-baseline", "central")
+                .text(titleText), titleStyle);
+        }
 
         const palette = this.host.colorPalette;
         const g = container.selectAll<SVGGElement, typeof visible[number]>("g.gsb-legend-group")
@@ -951,7 +1046,7 @@ export class Visual implements IVisual {
             .attr("transform", d => `translate(${d.x}, ${y0 + d.row * rowHeight})`)
             .attr("tabindex", 0)
             .attr("role", "button")
-            .attr("aria-label", d => `${titleText}: ${d.info.label}`)
+            .attr("aria-label", d => `${this.groupDisplayName}: ${d.info.label}`)
             .on("click", (event: MouseEvent, d) => {
                 event.stopPropagation();
                 this.selectGroup(d.info, event.ctrlKey || event.metaKey || event.shiftKey);
@@ -973,21 +1068,21 @@ export class Visual implements IVisual {
             .attr("stroke", d => palette.isHighContrast ? palette.foreground.value
                 : (this.groupStyleFor(d.info.label).pattern === "outline" ? SCENARIO_SWATCH : null))
             .attr("stroke-width", 1.5);
-        g.append("text")
+        styleText(g.append("text")
             .attr("x", swatch + 5)
             .attr("y", rowHeight / 2)
             .attr("dominant-baseline", "central")
-            .attr("fill", color)
-            .style("font-size", `${fontSize}px`)
-            .text(d => d.label)
+            .text(d => d.label), itemStyle)
             .append("title").text(d => d.info.label);
 
         return rows * rowHeight + 6;
     }
 
-    private renderSeriesLegend(container: SvgSel, width: number, fontSize: number, color: string): number {
+    private renderSeriesLegend(
+        container: SvgSel, width: number, titleStyle: TextStyle, itemStyle: TextStyle, showTitle: boolean
+    ): number {
         const model = this.model;
-        const rowHeight = Math.max(LEGEND_SWATCH, fontSize) + 8;
+        const rowHeight = Math.max(LEGEND_SWATCH + 4, itemStyle.size, showTitle ? titleStyle.size : 0) + 8;
         const padX = 8;
         const gap = 16;
 
@@ -995,12 +1090,12 @@ export class Visual implements IVisual {
         const items: { name: string; color: string; x: number; row: number; label: string; index: number }[] = [];
         let x = padX;
         let row = 0;
-        const titleText = model.hasStacks ? this.stackDisplayName : "";
-        const titleWidth = titleText ? measureText(titleText, fontSize) + 10 : 0;
+        const titleText = showTitle && model.hasStacks ? this.stackDisplayName : "";
+        const titleWidth = titleText ? measureText(titleText, titleStyle) + 10 : 0;
         x += titleWidth;
         model.series.forEach((s, index) => {
-            const label = truncate(s.name, Math.max(40, width / 3), fontSize);
-            const w = LEGEND_SWATCH + 5 + measureText(label, fontSize);
+            const label = truncate(s.name, Math.max(40, width / 3), itemStyle);
+            const w = LEGEND_SWATCH + 5 + measureText(label, itemStyle);
             if (x + w > width - padX && x > padX + titleWidth) {
                 row += 1;
                 x = padX + titleWidth;
@@ -1012,14 +1107,12 @@ export class Visual implements IVisual {
         const rows = visible.length ? visible[visible.length - 1].row + 1 : 0;
 
         if (titleText) {
-            container.append("text")
+            styleText(container.append("text")
+                .classed("gsb-legend-title", true)
                 .attr("x", padX)
                 .attr("y", 4 + rowHeight / 2)
                 .attr("dominant-baseline", "central")
-                .attr("fill", color)
-                .style("font-size", `${fontSize}px`)
-                .style("font-weight", "600")
-                .text(titleText);
+                .text(titleText), titleStyle);
         }
         const hc = this.host.colorPalette.isHighContrast;
         const g = container.selectAll<SVGGElement, typeof visible[number]>("g.gsb-legend-item")
@@ -1049,13 +1142,11 @@ export class Visual implements IVisual {
             .attr("rx", 2)
             .attr("fill", d => hc ? this.host.colorPalette.background.value : d.color)
             .attr("stroke", hc ? this.host.colorPalette.foreground.value : null);
-        g.append("text")
+        styleText(g.append("text")
             .attr("x", LEGEND_SWATCH + 5)
             .attr("y", rowHeight / 2)
             .attr("dominant-baseline", "central")
-            .attr("fill", color)
-            .style("font-size", `${fontSize}px`)
-            .text(d => d.label)
+            .text(d => d.label), itemStyle)
             .append("title").text(d => d.name);
 
         return rows * rowHeight + 8;

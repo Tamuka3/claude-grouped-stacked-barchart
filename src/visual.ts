@@ -761,12 +761,18 @@ export class Visual implements IVisual {
             .attr("shape-rendering", "crispEdges");
 
         // ---- lay out segments
+        // With no space between bars, bars and segments sit flush: snap every edge to whole pixels
+        // so neighbours share an edge exactly, and drop the white segment outline (see "stroke" below).
+        const flush = grpPad === 0;
+        const snap = (v: number) => flush ? Math.round(v) : v;
         const toRect = (bandPos: number, bandSize: number, v0: number, v1: number) => {
-            const a = valueScale(v0);
-            const b = valueScale(v1);
+            const a = snap(valueScale(v0));
+            const b = snap(valueScale(v1));
+            const p0 = snap(bandPos);
+            const p1 = snap(bandPos + bandSize);
             return horizontal
-                ? { x: Math.min(a, b), y: bandPos, width: Math.abs(b - a), height: bandSize }
-                : { x: bandPos, y: Math.min(a, b), width: bandSize, height: Math.abs(b - a) };
+                ? { x: Math.min(a, b), y: p0, width: Math.abs(b - a), height: p1 - p0 }
+                : { x: p0, y: Math.min(a, b), width: p1 - p0, height: Math.abs(b - a) };
         };
 
         const laid: LaidOutSegment[] = [];
@@ -846,8 +852,10 @@ export class Visual implements IVisual {
                 if (hc) { return fg; }
                 const style = this.groupStyleFor(d.groupLabel);
                 if (style.pattern === "outline") { return applyShade(d.segment.color, style.shade); }
-                return d.width > 3 && d.height > 3 ? "rgba(255,255,255,0.6)" : null;
+                return !flush && d.width > 3 && d.height > 3 ? "rgba(255,255,255,0.6)" : null;
             })
+            // crispEdges stops anti-aliasing from showing hairline gaps between flush segments.
+            .attr("shape-rendering", flush ? "crispEdges" : null)
             .attr("stroke-width", d => hc ? 2 : (this.groupStyleFor(d.groupLabel).pattern === "outline" ? 1.5 : 0.5))
             .attr("role", "option")
             .attr("aria-label", d => this.segmentAriaLabel(d, percent))

@@ -29,7 +29,7 @@ import {
 } from "./groupStyles";
 import { SortSpec, toSortMode } from "./sorting";
 import {
-    buildModel, ChartModel, DisplayUnits, formatNumber, formatPercent, ModelInput,
+    axisLabels, buildModel, ChartModel, DisplayUnits, formatNumber, formatPercent, ModelInput,
     resolveUnits, Segment, StackMode, toLabel
 } from "./dataModel";
 
@@ -216,7 +216,8 @@ export class Visual implements IVisual {
             });
             el.on("contextmenu", (event: MouseEvent) => {
                 if (isBackground(event.target)) {
-                    this.selectionManager.showContextMenu({} as ISelectionId, { x: event.clientX, y: event.clientY });
+                    // "category" tells Power BI which role the menu's drill commands apply to.
+                    this.selectionManager.showContextMenu({} as ISelectionId, { x: event.clientX, y: event.clientY }, "category");
                     event.preventDefault();
                 }
             });
@@ -275,17 +276,21 @@ export class Visual implements IVisual {
         }
 
         const categories = categorical.categories || [];
-        const catCol: DataViewCategoryColumn | undefined = categories.find(c => c.source.roles && c.source.roles["category"]);
+        // Axis is drillable: one column per visible hierarchy level (several after "Expand to next level"), parent first.
+        const catCols: DataViewCategoryColumn[] = categories.filter(c => c.source.roles && c.source.roles["category"]);
         const grpCol: DataViewCategoryColumn | undefined = categories.find(c => c.source.roles && c.source.roles["group"]);
         const valueColumns = categorical.values;
         const stackSource = valueColumns.source;
         const hasStacks = !!stackSource && !!stackSource.roles && !!stackSource.roles["stack"];
 
-        this.categoryDisplayName = catCol ? catCol.source.displayName : this.t("Role_Axis", "Axis");
+        this.categoryDisplayName = catCols.length
+            ? catCols.map(c => c.source.displayName).join(" › ")
+            : this.t("Role_Axis", "Axis");
         this.groupDisplayName = grpCol ? grpCol.source.displayName : this.t("Role_Group", "Group");
         this.stackDisplayName = hasStacks ? stackSource.displayName : this.t("Default_Series", "Series");
 
         const rowCount = categories.length > 0 ? categories[0].values.length : 1;
+        const axis = catCols.length ? axisLabels(catCols.map(c => c.values), rowCount) : null;
         const groupedValues: DataViewValueColumnGroup[] = valueColumns.grouped();
         const palette = this.host.colorPalette;
         const measureName = valueColumns[0].source.displayName;
@@ -317,7 +322,7 @@ export class Visual implements IVisual {
                 highlights: column.highlights,
                 pointId: (row: number) => {
                     let builder = this.host.createSelectionIdBuilder();
-                    if (catCol) { builder = builder.withCategory(catCol, row); }
+                    for (const col of catCols) { builder = builder.withCategory(col, row); }
                     if (grpCol) { builder = builder.withCategory(grpCol, row); }
                     builder = hasStacks
                         ? builder.withSeries(valueColumns, group)
@@ -351,7 +356,8 @@ export class Visual implements IVisual {
 
         const model = buildModel<ISelectionId>({
             rowCount,
-            categoryValues: catCol ? catCol.values : undefined,
+            categoryValues: axis ? axis.labels : undefined,
+            categoryRaw: axis ? axis.raw : undefined,
             groupValues: grpCol ? grpCol.values : undefined,
             series,
             hasStacks,
@@ -836,7 +842,7 @@ export class Visual implements IVisual {
             })
             .on("blur", () => this.tooltipService.hide({ immediately: true, isTouchEvent: false }))
             .on("contextmenu", (event: MouseEvent, d) => {
-                this.selectionManager.showContextMenu(d.segment.selectionId, { x: event.clientX, y: event.clientY });
+                this.selectionManager.showContextMenu(d.segment.selectionId, { x: event.clientX, y: event.clientY }, "category");
                 event.preventDefault();
                 event.stopPropagation();
             })

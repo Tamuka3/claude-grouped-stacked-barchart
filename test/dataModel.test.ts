@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import * as assert from "node:assert/strict";
-import { buildModel, formatNumber, ModelInput, resolveUnits } from "../src/dataModel";
+import { axisLabels, buildModel, formatNumber, ModelInput, resolveUnits } from "../src/dataModel";
 
 // Rows: (Axis, Group) pairs; series = stack values.
 const input = (): ModelInput<string> => ({
@@ -102,4 +102,24 @@ test("group total sort uses the measure total", () => {
     i.sort = { group: { mode: "totalAsc" } };
     // Plan = 10+5+20+10 = 45, Actual = 12-3+8 = 17
     assert.deepEqual(buildModel(i, "stacked").groups, ["Actual", "Plan"]);
+});
+
+test("axis labels: one level keeps raw values, expanded levels join parent-first", () => {
+    const d = new Date(2025, 0, 1);
+    const one = axisLabels([[d, null]], 2);
+    assert.equal(one.raw[0], d);
+    assert.equal(one.labels[1], "(Blank)");
+    const two = axisLabels([[2025, 2025, 2026], ["Qtr 2", "Qtr 10", "Qtr 1"]], 3);
+    assert.deepEqual(two.labels, ["2025 Qtr 2", "2025 Qtr 10", "2026 Qtr 1"]);
+    assert.deepEqual(two.raw, two.labels);
+});
+
+test("expanded axis sorts by parent, then child", () => {
+    const ax = axisLabels([[2026, 2025, 2025], ["Qtr 1", "Qtr 10", "Qtr 2"]], 3);
+    const m = buildModel({
+        rowCount: 3, categoryValues: ax.labels, categoryRaw: ax.raw, hasStacks: false, measureName: "Sales",
+        series: [{ key: "q", name: "Sales", color: "#000", selectionId: "q", values: [1, 2, 3], pointId: r => `p${r}` }],
+        sort: { axis: { mode: "nameAsc" } }
+    }, "stacked");
+    assert.deepEqual(m.categories.map(c => c.label), ["2025 Qtr 2", "2025 Qtr 10", "2026 Qtr 1"]);
 });

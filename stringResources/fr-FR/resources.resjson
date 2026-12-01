@@ -1,7 +1,7 @@
 {
     "Visual_Name": "Graphique à barres groupées et empilées",
     "Role_Axis": "Axe",
-    "Role_Axis_Desc": "Catégorie principale de l'axe. Chaque catégorie contient un groupe de barres.",
+    "Role_Axis_Desc": "Catégorie principale de l'axe. Chaque catégorie contient un groupe de barres. Ajoutez une hiérarchie ou plusieurs champs pour explorer.",
     "Role_Group": "Groupe (côte à côte)",
     "Role_Group_Desc": "Barres placées côte à côte dans chaque catégorie de l'axe.",
     "Role_Stack": "Empilement (légende)",

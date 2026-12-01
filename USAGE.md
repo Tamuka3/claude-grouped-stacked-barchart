@@ -50,6 +50,20 @@ Only **Values** is required:
 - Leave **Group** empty to get a normal stacked chart.
 - Leave **Stack** empty to get a normal clustered chart.
 
+### Drill down on the axis
+
+Put a **hierarchy** (for example a date's Year › Quarter › Month) or **several fields** into **Axis**.
+The visual then shows one level at a time, and the usual Power BI drill icons appear in the visual header:
+
+- **Drill up** returns to the level above.
+- **Drill mode** (the single down arrow): turn it on, then click a column or bar to drill into that item.
+- **Go to the next level** shows the next level for everything.
+- **Expand all down one level** keeps the parent: labels read like `2025 Qtr 1`.
+
+Right-clicking a column or bar offers the same drill commands. Drill works on **Axis** only;
+**Group** and **Stack** take a single field each. With many categories after drilling, try
+**Spacing → Bar sizing → Fixed size (scroll)**.
+
 ## 4. Format it
 
 Select the visual and open **Format visual** (the paintbrush icon).

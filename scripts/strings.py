@@ -4,7 +4,7 @@ S = {
  # key: (en-US, fr-FR)
  "Visual_Name": ("Grouped & Stacked Bar Chart", "Graphique à barres groupées et empilées"),
  "Role_Axis": ("Axis", "Axe"),
- "Role_Axis_Desc": ("Outer category on the axis. Each category holds one cluster of bars.", "Catégorie principale de l'axe. Chaque catégorie contient un groupe de barres."),
+ "Role_Axis_Desc": ("Outer category on the axis. Each category holds one cluster of bars. Add a hierarchy or several fields to drill down.", "Catégorie principale de l'axe. Chaque catégorie contient un groupe de barres. Ajoutez une hiérarchie ou plusieurs champs pour explorer."),
  "Role_Group": ("Group (clustered)", "Groupe (côte à côte)"),
  "Role_Group_Desc": ("Bars placed side by side inside each axis category.", "Barres placées côte à côte dans chaque catégorie de l'axe."),
  "Role_Stack": ("Stack (legend)", "Empilement (légende)"),

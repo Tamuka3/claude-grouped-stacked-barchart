@@ -4,7 +4,7 @@
             "displayName": "Axis",
             "name": "category",
             "kind": "Grouping",
-            "description": "Outer category on the axis. Each category holds one cluster of bars.",
+            "description": "Outer category on the axis. Each category holds one cluster of bars. Add a hierarchy or several fields to drill down.",
             "displayNameKey": "Role_Axis",
             "descriptionKey": "Role_Axis_Desc"
         },
@@ -53,8 +53,8 @@
                 "categories": {
                     "select": [
                         {
-                            "bind": {
-                                "to": "category"
+                            "for": {
+                                "in": "category"
                             }
                         },
                         {
@@ -89,6 +89,11 @@
             }
         }
     ],
+    "drilldown": {
+        "roles": [
+            "category"
+        ]
+    },
     "objects": {
         "general": {
             "properties": {

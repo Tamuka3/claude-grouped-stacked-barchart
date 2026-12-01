@@ -1,7 +1,7 @@
 {
     "Visual_Name": "Grouped & Stacked Bar Chart",
     "Role_Axis": "Axis",
-    "Role_Axis_Desc": "Outer category on the axis. Each category holds one cluster of bars.",
+    "Role_Axis_Desc": "Outer category on the axis. Each category holds one cluster of bars. Add a hierarchy or several fields to drill down.",
     "Role_Group": "Group (clustered)",
     "Role_Group_Desc": "Bars placed side by side inside each axis category.",
     "Role_Stack": "Stack (legend)",

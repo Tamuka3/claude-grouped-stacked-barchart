@@ -76,6 +76,8 @@ export interface ChartModel<TId> {
 export interface ModelInput<TId> {
     rowCount: number;
     categoryValues?: unknown[];
+    /** Raw axis values for sorting, when categoryValues holds pre-built labels. Defaults to categoryValues. */
+    categoryRaw?: unknown[];
     groupValues?: unknown[];
     series: {
         key: string;
@@ -111,6 +113,28 @@ function toNumber(value: unknown): number | null {
     }
     const n = typeof value === "number" ? value : Number(value);
     return isFinite(n) ? n : null;
+}
+
+/**
+ * Axis labels for each row. One level (normal or drilled down): the value's label, and the raw value
+ * so dates and numbers still sort by value. Several levels (expanded with "Expand to next level"):
+ * the levels joined parent-first ("2025 Qtr 1"), as Power BI concatenates labels, with that text
+ * as the raw value so name sorting orders parent, then child.
+ */
+export function axisLabels(columns: unknown[][], rowCount: number): { labels: string[]; raw: unknown[] } {
+    const labels: string[] = [];
+    const raw: unknown[] = [];
+    for (let row = 0; row < rowCount; row++) {
+        if (columns.length === 1) {
+            labels.push(toLabel(columns[0][row]));
+            raw.push(columns[0][row]);
+        } else {
+            const text = columns.map(col => toLabel(col[row])).join(" ");
+            labels.push(text);
+            raw.push(text);
+        }
+    }
+    return { labels, raw };
 }
 
 export function buildModel<TId>(input: ModelInput<TId>, mode: StackMode): ChartModel<TId> {
@@ -166,7 +190,8 @@ export function buildModel<TId>(input: ModelInput<TId>, mode: StackMode): ChartM
         const segments = groupMap.get(grpLabel);
 
         if (!catInfo.has(catKey)) {
-            catInfo.set(catKey, { raw: input.categoryValues ? input.categoryValues[row] : "", total: 0 });
+            const rawSource = input.categoryRaw || input.categoryValues;
+            catInfo.set(catKey, { raw: rawSource ? rawSource[row] : "", total: 0 });
         }
         if (!grpInfo.has(grpLabel)) {
             grpInfo.set(grpLabel, { raw: input.groupValues ? input.groupValues[row] : "", total: 0 });

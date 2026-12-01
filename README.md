@@ -15,7 +15,7 @@ Typical use: *Fiscal year* on the axis, *Budget / Actual / Forecast* as groups, 
 
 | Field well           | Kind    | Purpose                                            |
 | -------------------- | ------- | -------------------------------------------------- |
-| **Axis**             | Grouping | Outer category, one cluster per value              |
+| **Axis**             | Grouping | Outer category, one cluster per value. Drillable: add a hierarchy or several fields |
 | **Group (clustered)**| Grouping | Bars drawn side by side inside each category       |
 | **Stack (legend)**   | Grouping | Series stacked inside each bar; drives the legend  |
 | **Values**           | Measure  | The number being plotted                           |
@@ -43,6 +43,7 @@ Every field is optional except **Values**. Leave *Group* empty for a plain stack
 - Click / Ctrl+click selection on segments and legend, cross-filtering and cross-highlighting,
   right-click context menu, Power BI tooltips
 - High-contrast mode support and a landing page when no data is bound
+- Drill down / up, next level and expand on the Axis field (visual header and right-click menu)
 - Keyboard navigation (see below) with screen-reader labels
 - Localized into English and French
 
